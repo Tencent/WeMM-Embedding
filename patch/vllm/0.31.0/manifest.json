@@ -1,0 +1,170 @@
+{
+  "upstream_tag": "v0.31.0",
+  "compatibility": {},
+  "files": {
+    "vllm/entrypoints/chat_utils.py": {
+      "upstream_sha256": "4d442ec6bc7783f2ed37e7400390631a5f39c27e3a48add89991d1669fef13bd",
+      "sha256": "650ea573e679c9ba1837944d1d235906d11b69acf6db771a958e29d6b8523bbd",
+      "patch_sha256": "78520cbbdd9a4af421966c234bc8678946c30c513bf1b965a1802b783c2c36f3"
+    },
+    "vllm/model_executor/models/config.py": {
+      "upstream_sha256": "03bec47631bfd2b70614bfec2b208d87cbcc3ee2a785656e3723574c51f96d03",
+      "sha256": "1e1d1577d8d65a9974a6ce9220f947e0106af85e81ca04bc6b36c7ad0ae5001e",
+      "patch_sha256": "678238ca1d294e50027896c96f9e386a1949a816ad0ecd31225ece515c6d9c28"
+    },
+    "vllm/model_executor/models/registry.py": {
+      "upstream_sha256": "7f1d56e2f4c24ff7a949b0d4e796d6af70fa85a2b97c224652949f8d993dcc22",
+      "sha256": "d10a76d908ce53007258586c6c1061e57445aa0642f28dacdf798bc4a5312755",
+      "patch_sha256": "706fc1be21b63852e0d6e69ac872243ccccf93567b57bc8a2543ccf630ae366a"
+    },
+    "vllm/model_executor/models/wemm_embedding.py": {
+      "upstream_sha256": null,
+      "sha256": "08243ce70d72f7f9509526e06c05ffa2b27327c3d62fa7168e42f0ed479ca22c"
+    },
+    "vllm/model_executor/models/wemm_embedding_base.py": {
+      "upstream_sha256": null,
+      "sha256": "1dc5c4606b64e9df9753c206bc832c0d5e9ed46df503606da81e754368756bb5"
+    },
+    "vllm/model_executor/models/wemm_embedding_moe_numerics.py": {
+      "upstream_sha256": null,
+      "sha256": "3b05735c0ab2103cc1e6d80f574ad1e97d18dce99b4ac55ec482e9285e2cb495",
+      "shared": "wemm_embedding_moe_numerics.py"
+    },
+    "vllm/model_executor/models/wemm_embedding_moe_reference.py": {
+      "upstream_sha256": null,
+      "sha256": "ff5d64d0d7cb06c08686ae74e6b79c4b3eeef018ac58fcdbdff6cde3cc77079b"
+    },
+    "vllm/model_executor/models/wemm_embedding_moe_views.py": {
+      "upstream_sha256": null,
+      "sha256": "8ec655b0858f939f4892540264739ab9405af8e5609aa194ad4bffdf1dbe762f"
+    },
+    "vllm/model_executor/models/wemm_embedding_pooling.py": {
+      "upstream_sha256": null,
+      "sha256": "70b673e85e68bfb95427a9983bf35b1bf07f0926675c1f921ffde1da20c76442",
+      "shared": "wemm_embedding_pooling.py"
+    },
+    "vllm/model_executor/models/wemm_embedding_processor.py": {
+      "upstream_sha256": null,
+      "sha256": "19c932e4550a0b15a76a1d3121e9d17d3334849c58f8f35f9d188d6c323adcf2"
+    },
+    "vllm/model_executor/models/wemm_embedding_vision_projection.py": {
+      "upstream_sha256": null,
+      "sha256": "8766b75380925b11b7d76816977630c106f616d0f37ac313c7f8303b78b35910"
+    },
+    "vllm/model_executor/models/wemm_embedding_whisper.py": {
+      "upstream_sha256": null,
+      "sha256": "0cde09c1dec97679037e35254d066f07bfc18c95643a004436e560eb3f539d24"
+    },
+    "vllm/model_executor/models/wemm_qformer_bert.py": {
+      "upstream_sha256": null,
+      "sha256": "2133404241d7583ca9fb61813833aebdc3b3550a8818af83486cb5ea99e1c62e",
+      "shared": "wemm_qformer_bert.py"
+    },
+    "vllm/multimodal/media/wemm.py": {
+      "upstream_sha256": null,
+      "sha256": "ab20203417f07968fbeac4f50b39935ca1f44e4eb812c9a888dbfbd2933999e3"
+    },
+    "vllm/multimodal/processing/wemm_embedding/__init__.py": {
+      "upstream_sha256": null,
+      "sha256": "1c3df18511b0899cc5ef51ecda0b83b17043d3f7960832b0962ec9f93676f71d"
+    },
+    "vllm/multimodal/processing/wemm_embedding/audio_features.py": {
+      "upstream_sha256": null,
+      "sha256": "660950b5f486fc02d27a170b0a1fc132edca7c1ffb5537bf1dba8dea619d0790",
+      "shared": "audio_features.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/av_fallback.py": {
+      "upstream_sha256": null,
+      "sha256": "39bd34f07fe4712bb1c2678e9802523b5c891f9048631ff253a04abd0e167397",
+      "shared": "av_fallback.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/chat_template.py": {
+      "upstream_sha256": null,
+      "sha256": "debb1c98a7af3a8a7ba9363da8753950073a72e095f6a1d669c3f3f48f46a15c",
+      "shared": "chat_template.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/codec.py": {
+      "upstream_sha256": null,
+      "sha256": "9d6d43c7b306ff17aecaeb2dfc21d5fc29df07e97631149b836bbee0be5681ca",
+      "shared": "codec.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/decoder_fallback.py": {
+      "upstream_sha256": null,
+      "sha256": "eb8e7483a1eb0564f9cefca4dbcdb6faf34439c5ebb44e99609861704f9291f1",
+      "shared": "decoder_fallback.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/embedding_profile.py": {
+      "upstream_sha256": null,
+      "sha256": "6239ddf443008e70584935dc3403e734c5c2cb9ff2beb66008d6f88d3c4db7a6",
+      "shared": "embedding_profile.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/io.py": {
+      "upstream_sha256": null,
+      "sha256": "b5e33e16ae6e185683d7e0ad3e8d9d3d086a0b5ce437f3fbc54a516955c9f820",
+      "shared": "io.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/media.py": {
+      "upstream_sha256": null,
+      "sha256": "b901378380426817df69078f17e3ede11b3ddffbfd4870e9d6fafcf51802d131",
+      "shared": "media.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/omni_av.py": {
+      "upstream_sha256": null,
+      "sha256": "37940f891c5b41163aceeb3afc22775b4c662097252f136068cd534db28f2305",
+      "shared": "omni_av.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/omni_av_decode.py": {
+      "upstream_sha256": null,
+      "sha256": "d32789eed71db3eb2f31662a0b1c931a32f80afba186b668a97d18a6cf574604",
+      "shared": "omni_av_decode.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/omni_av_policy.py": {
+      "upstream_sha256": null,
+      "sha256": "6512fd2ba00b3f1ba69f3b1e5cd2f99831a8c51962f581b70a5a7bdc2c8e10a2",
+      "shared": "omni_av_policy.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/omni_av_resize.py": {
+      "upstream_sha256": null,
+      "sha256": "e4ab6f05a7c7441d5a847ffeed0e3f3e57fda5a598d35a611eee46baeba29445",
+      "shared": "omni_av_resize.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/preprocessing.py": {
+      "upstream_sha256": null,
+      "sha256": "1c3b1a971934e35d3c5d90531196a89676c27f5adb79ab0a060672bb5580a74e",
+      "shared": "preprocessing.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/processor.py": {
+      "upstream_sha256": null,
+      "sha256": "e6e6025ec82215b09d5fd7a3f6784ed59ec26b38875f4c83d6bc485b8bea14fc",
+      "shared": "processor.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/processor_core.py": {
+      "upstream_sha256": null,
+      "sha256": "e8b444b4e39943550eff4fdc9c9247809033bd7de2feeeb822ec351ede6f1fa6",
+      "shared": "processor_core.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/transport.py": {
+      "upstream_sha256": null,
+      "sha256": "b8a12d3728df0045198eedc005e5301afd42af2c6d38bad021006efe037adb79",
+      "shared": "transport.py"
+    },
+    "vllm/multimodal/processing/wemm_embedding/video_frames.py": {
+      "upstream_sha256": null,
+      "sha256": "0a1398c647b8255bf96a4b0862e84592678548a19e0be44f0ca6b9286feafe39",
+      "shared": "video_frames.py"
+    },
+    "vllm/multimodal/wemm_audio.py": {
+      "upstream_sha256": null,
+      "sha256": "de426ad60910242e78c44ede021a5ce5d2612187345cc924f561a0ad27240835"
+    },
+    "vllm/multimodal/wemm_video.py": {
+      "upstream_sha256": null,
+      "sha256": "9fb8445e04a1ae88d5c609f157037e789b24a8e3278b36c6c2e60a6454d3b8f5"
+    },
+    "vllm/renderers/base.py": {
+      "upstream_sha256": "0f440d8fcfe416c8a4665924d0602fd290152a1f2246cf0ad5d6e953b49ff86d",
+      "sha256": "94b7d790dfcc941de7345b06bf55d645a0755554c03564db887cf5c762aa890c",
+      "patch_sha256": "29304cb248b49ab311782942cc3c3f52ba1c2e9cf462d1c54247564fcc3ed045"
+    }
+  }
+}

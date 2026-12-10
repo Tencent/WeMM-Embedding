@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!patch/
+!patch/**
+!serving/
+!serving/*.sh
+**/__pycache__
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!licenses/
+!licenses/*.txt

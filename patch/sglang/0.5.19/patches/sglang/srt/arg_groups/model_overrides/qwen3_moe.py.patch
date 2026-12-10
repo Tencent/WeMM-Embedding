@@ -1,0 +1,17 @@
+--- a/sglang/srt/arg_groups/model_overrides/qwen3_moe.py
++++ b/sglang/srt/arg_groups/model_overrides/qwen3_moe.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ """Config-time override declarations for qwen3_moe.
+ 
+ Architectures: InternS2PreviewForConditionalGeneration, Qwen3MoeForCausalLM, Qwen3NextForCausalLM, Qwen3VLMoeForConditionalGeneration, Qwen3_5ForConditionalGeneration, Qwen3_5MoeForConditionalGeneration.
+@@ -23,6 +24,9 @@
+     "Qwen3_5MoeForConditionalGeneration",
+     "InternS2PreviewForConditionalGeneration",
+     "Qwen3_5ForConditionalGeneration",
++    "WeMMEmbeddingOmniModel",
++    "WeMMOmniEmbedding",
++    "WeMMEmbeddingOmniMoeModel",
+ )
+ def _qwen3_moe_family_overrides(server_args: Any, hf_config: Any) -> dict:
+     cfg = resolving_view(server_args)

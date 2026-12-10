@@ -130,6 +130,7 @@ text/FollowIR/core17-instructions:
     text-tasks/FollowIR/core17-instructions/corpus.jsonl
   qrels_file: 
     text-tasks/FollowIR/core17-instructions/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/FollowIR/news21-instructions:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -142,6 +143,7 @@ text/FollowIR/news21-instructions:
     text-tasks/FollowIR/news21-instructions/corpus.jsonl
   qrels_file: 
     text-tasks/FollowIR/news21-instructions/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/FollowIR/robust04-instructions:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -154,6 +156,7 @@ text/FollowIR/robust04-instructions:
     text-tasks/FollowIR/robust04-instructions/corpus.jsonl
   qrels_file: 
     text-tasks/FollowIR/robust04-instructions/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Audience-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -164,6 +167,7 @@ text/InfoSearch/Audience-v1:
   candidate_file: text-tasks/InfoSearch/Audience-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Audience-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Clarity-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -174,6 +178,7 @@ text/InfoSearch/Clarity-v1:
   candidate_file: text-tasks/InfoSearch/Clarity-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Clarity-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Format-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -184,6 +189,7 @@ text/InfoSearch/Format-v1:
   candidate_file: text-tasks/InfoSearch/Format-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Format-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Language-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -194,6 +200,7 @@ text/InfoSearch/Language-v1:
   candidate_file: text-tasks/InfoSearch/Language-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Language-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Length-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -204,6 +211,7 @@ text/InfoSearch/Length-v1:
   candidate_file: text-tasks/InfoSearch/Length-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Length-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/InfoSearch/Source-v1:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks
@@ -214,6 +222,7 @@ text/InfoSearch/Source-v1:
   candidate_file: text-tasks/InfoSearch/Source-v1/corpus.jsonl
   qrels_file: 
     text-tasks/InfoSearch/Source-v1/qrels_changed/test.tsv
+  omni_qrels_file: qrels_og/test.jsonl
 text/LongEmbed/2wikimqa:
   dataset_parser: complex_text_retrieve
   data_path: text-tasks

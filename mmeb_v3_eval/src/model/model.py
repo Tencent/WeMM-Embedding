@@ -20,7 +20,7 @@ from src.model.processor import (
     LLAVA_NEXT, QWEN2_VL, PHI3V, get_backbone_name, print_master, QWEN2_5_VL,
     backbone2model, QWEN2_VL_TOKENSELECTION, QWEN2_5_VL_TOKENSELECTION, E5_V,
     INTERNVIDEO2, GME, VLM_IMAGE_TOKENS, LamRA, LamRA_QWEN2_5, COLPALI, QWEN2_5_OMNI,
-    NVOMNIEMBED, WAVE, QWEN3_VL, WEMM_EMBEDDING,
+    NVOMNIEMBED, WAVE, QWEN3_VL, WEMM_EMBEDDING, WEMM_OMNI,
     E5_OMNI, JINA_OMNI, LCO_OMNI
 )
 from src.model.wave_official_utils import load_wave_official_model_classes
@@ -332,6 +332,8 @@ class MMEBModel(nn.Module):
             return F.normalize(emb, p=2, dim=-1) if getattr(self, "normalize", False) else emb
 
         # ===== WEMM_EMBEDDING =====
+        elif backbone == WEMM_OMNI:
+            return self.encoder(**input, normalize=self.normalize).embeddings.float()
         elif backbone == WEMM_EMBEDDING:
             extra_keys = {"texts", "images", "image_paths", "audios"}
             model_input = {k: v for k, v in input.items() if k not in extra_keys}
@@ -867,6 +869,20 @@ class MMEBModel(nn.Module):
                 low_cpu_mem_usage=True,
                 config=config,
             )
+        elif model_args.model_backbone == WEMM_OMNI:
+            local_only = os.path.isdir(model_name_or_path)
+            config = AutoConfig.from_pretrained(
+                model_name_or_path, local_files_only=local_only, trust_remote_code=True
+            )
+            device_map = None
+            if "WeMMEmbeddingOmniMoeModel" in (config.architectures or []) and torch.cuda.is_available():
+                device_map = {"": torch.cuda.current_device()}
+            base_model, info = AutoModel.from_pretrained(
+                model_name_or_path, local_files_only=local_only, trust_remote_code=True, config=config, device_map=device_map,
+                dtype=torch.bfloat16, attn_implementation="sdpa", output_loading_info=True,
+            )
+            if any(info.get(key) for key in ("missing_keys", "unexpected_keys", "mismatched_keys")):
+                raise RuntimeError(f"Incomplete Omni checkpoint load: {info}")
         elif model_args.model_backbone == WEMM_EMBEDDING:
             _disable_qwen35_gdn_fast_path()
             # sdpa matches the released evaluation setup; the flash_attn varlen

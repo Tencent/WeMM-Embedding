@@ -22,8 +22,19 @@ the official VLM2Vec code with the smallest possible diff:
    vendored yaml sets `num_frames: 64` (the on-disk frame dumps already
    contain 64 frames per video, `max_frames_saved: 64`).
 
-Everything else — dataset parsers, candidate generation, metrics
-(`RankingMetrics`), scoring, output format — is untouched official code.
+## WeMM-Embedding-Omni
+
+The Omni evaluation suite covers all 190 MMEB-v3 tasks (including 11 audio tasks). Text, GUI, and Tool-REX tasks use a maximum sequence length of 262,144 tokens by default. Set `MODEL_PATH` to a downloaded checkpoint directory or its Hugging Face repository ID.
+
+For 35B-A3B, install `flash-linear-attention` and `causal-conv1d` for your PyTorch and CUDA versions. Each distributed rank loads a full BF16 copy of the model onto its assigned GPU (at least 80 GiB of VRAM per GPU).
+
+```bash
+cd mmeb_v3_eval
+pip install -r requirements-omni.txt
+export MODEL_BACKBONE=wemm_omni MODEL_PATH=/path/to/WeMM-Embedding-Omni
+bash scripts/download_data.sh
+bash scripts/run_eval.sh
+```
 
 ## Installation
 
@@ -43,8 +54,7 @@ DATA_ROOT=/path/to/MMEB-V3 bash scripts/download_data.sh
 
 The script is a thin wrapper around the official
 `experiments/public/data/dataset_setup_v3.py`; see its header comments for
-exactly what is fetched from where. Audio and OmniSET data are skipped
-(WeMM-Embedding has no audio tower and the eval configs do not use OmniSET).
+exactly what is fetched from where. Setting `MODEL_BACKBONE=wemm_omni` includes the audio datasets.
 
 The evaluation reads both media and dataset metadata from that extracted root,
 through two separate knobs that the run scripts derive from `DATA_BASEDIR`:
@@ -72,7 +82,7 @@ bash scripts/run_eval.sh
 Useful overrides: `MODALITIES="image video"`, `BATCH_SIZE=8`,
 `NPROC_PER_NODE=8`.
 
-Per-modality settings used for our reported numbers:
+Per-modality settings for WeMM-Embedding (VL):
 
 - `text`: `BATCH_SIZE=1 EXTRA_ARGS="--max_len 262144"` — LongEmbed documents
   are far longer than the 8192-token default truncation (narrativeqa corpus
@@ -106,8 +116,7 @@ datasets are skipped on re-run (embedding pickles are reused).
 
 ## Notes & limitations
 
-- **Audio tasks are not supported** (WeMM-Embedding has no audio tower). The
-  default `MODALITIES` in the run scripts therefore excludes `audio`.
+- The Omni configuration includes 11 audio tasks.
 - `<embedding>` token: appended automatically by the model-side chat
   template / tokenizer post-processor — do not insert it manually.
 - Video inputs follow the WeMM frame-bundle convention: `video_grid_thw` is

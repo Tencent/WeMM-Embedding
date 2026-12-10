@@ -1,5 +1,7 @@
 import os
+import shutil
 import subprocess
+import tempfile
 from typing import List, Dict, Any
 
 import datasets
@@ -13,8 +15,8 @@ from src.data.eval_dataset.base_eval_dataset import (
 )
 from src.constant.dataset_hflocal_path import BASE_RAW_DATA_DIR
 from src.data.eval_dataset.audio_instruction_utils import build_query_text
-from src.utils.vision_utils.vision_utils import save_frames, process_video_frames
-from src.model.processor import process_input_text
+from src.utils.vision_utils.vision_utils import process_video_frames, save_frames
+from src.model.processor import WEMM_OMNI, process_input_text
 
 
 TASK_INST_TGT = "Understand the content of the provided video."
@@ -108,42 +110,81 @@ def _parse_split_file(split_file: str) -> List[Dict[str, Any]]:
     return samples
 
 
-@add_metainfo_hook
-def data_prepare(batch_dict, all_video_ids=None, **kwargs):
-    """
-    Build samples for AVE audio->video retrieval:
-    - query_audio: audio object (already decoded by HF datasets)
-    - query_text: query instruction text
-    - query_image: None placeholder
-    - cand_video: candidate video pool (globally fixed, 8 frames per video)
-    - cand_text: candidate video descriptions (globally fixed)
-    - dataset_infos: ground-truth candidate IDs and label info
-    """
-    assert all_video_ids is not None and len(all_video_ids) > 0
+def _ensure_ave_frames(video_root, frame_root, vid, num_frames, max_frames_saved):
+    frame_dir = os.path.join(frame_root, vid)
+    video_frame_paths = process_video_frames(frame_dir, num_frames=num_frames)
+    if video_frame_paths:
+        return video_frame_paths
+    os.makedirs(frame_root, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=frame_root) as staging:
+        staged = os.path.join(staging, "frames")
+        save_frames(os.path.join(video_root, f"{vid}.mp4"), staged, max_frames_saved)
+        if not process_video_frames(staged, num_frames=num_frames):
+            raise ValueError(f"Could not extract AVE frames for {vid}")
+        try:
+            os.replace(staged, frame_dir)
+        except OSError:
+            if not process_video_frames(frame_dir, num_frames=num_frames):
+                shutil.rmtree(frame_dir, ignore_errors=True)
+                try:
+                    os.replace(staged, frame_dir)
+                except OSError:
+                    if not process_video_frames(frame_dir, num_frames=num_frames):
+                        raise
+    return process_video_frames(frame_dir, num_frames=num_frames)
 
-    video_root = kwargs.get("video_root", "")
+
+def build_video_corpus(cand_names, **kwargs):
     frame_root = kwargs.get("frame_root", "")
-    num_frames = kwargs.get("num_frames", 8)
-    max_frames_saved = kwargs.get("max_frames_saved", 100)
+    num_frames = kwargs.get("num_frames", 64)
     image_resolution = kwargs.get("image_resolution", "low")
     model_backbone = kwargs.get("model_backbone")
 
-    cand_names = all_video_ids
-    cand_text = [process_input_text(TASK_INST_TGT, model_backbone, add_video_token=True) for _ in cand_names]
-    cand_image = []
+    cand_text = process_input_text("", model_backbone, add_video_token=True).strip()
+    rows = []
 
     for vid in cand_names:
-        video_path = os.path.join(video_root, f"{vid}.mp4")
-        frame_dir = os.path.join(frame_root, vid)
+        video_frame_paths = _ensure_ave_frames(
+            kwargs["video_root"], frame_root, vid, num_frames, kwargs.get("max_frames_saved", 100)
+        )
 
-        save_frames(video_path=video_path, frame_dir=frame_dir, max_frames_saved=max_frames_saved)
-        video_frame_paths = process_video_frames(frame_dir, num_frames=num_frames)
-
-        cand_image.append(ImageVideoInstance(
+        frames = ImageVideoInstance(
             bytes=[None] * len(video_frame_paths),
             paths=video_frame_paths,
             resolutions=[RESOLUTION_MAPPING.get(image_resolution, None)] * len(video_frame_paths),
-        ).to_dict())
+        ).to_dict()
+        rows.append({"cand_text": [cand_text], "cand_video": [frames],
+                     "dataset_infos": {"cand_names": [vid]}})
+
+    return datasets.Dataset.from_list(rows)
+
+
+@add_metainfo_hook
+def data_prepare(batch_dict, all_video_ids, **kwargs):
+    cand_names = all_video_ids
+    model_backbone = kwargs.get("model_backbone")
+    use_corpus = model_backbone == WEMM_OMNI
+
+    cand_text = None
+    cand_image = None
+    if not use_corpus:
+        video_root = kwargs.get("video_root", "")
+        frame_root = kwargs.get("frame_root", "")
+        num_frames = kwargs.get("num_frames", 8)
+        max_frames_saved = kwargs.get("max_frames_saved", 100)
+        image_resolution = kwargs.get("image_resolution", "low")
+        cand_text = [process_input_text(TASK_INST_TGT, model_backbone, add_video_token=True) for _ in cand_names]
+        cand_image = []
+        for vid in cand_names:
+            video_path = os.path.join(video_root, f"{vid}.mp4")
+            frame_dir = os.path.join(frame_root, vid)
+            save_frames(video_path=video_path, frame_dir=frame_dir, max_frames_saved=max_frames_saved)
+            video_frame_paths = process_video_frames(frame_dir, num_frames=num_frames)
+            cand_image.append(ImageVideoInstance(
+                bytes=[None] * len(video_frame_paths),
+                paths=video_frame_paths,
+                resolutions=[RESOLUTION_MAPPING.get(image_resolution, None)] * len(video_frame_paths),
+            ).to_dict())
 
     vid2idx = {vid: i for i, vid in enumerate(cand_names)}
 
@@ -178,18 +219,22 @@ def data_prepare(batch_dict, all_video_ids=None, **kwargs):
         }
         dataset_infos.append(info)
 
-    bs = len(query_texts)
-    return {
+    result = {
         "query_text": query_texts,
         "query_image": query_images,
         "query_audio": query_audios,
-
-        "cand_text": [cand_text] * bs,
-        "cand_video": [cand_image] * bs,
-        "cand_audio": [[]] * bs,
-
         "dataset_infos": dataset_infos,
     }
+    if not use_corpus:
+        bs = len(query_texts)
+        result.update(
+            {
+                "cand_text": [cand_text] * bs,
+                "cand_video": [cand_image] * bs,
+                "cand_audio": [[]] * bs,
+            }
+        )
+    return result
 
 
 DATASET_PARSER_NAME = "ave_retrieval"
@@ -294,14 +339,15 @@ def load_ave_retrieval_dataset(model_args, data_args, **kwargs):
         }
     )
 
-    dataset = dataset.cast_column("query_audio", Audio())
+    is_omni = model_args.model_backbone == WEMM_OMNI
+    dataset = dataset.cast_column("query_audio", Audio(decode=not is_omni))
 
     all_video_ids = sorted(list(set(dataset["video_id"])))
 
     kwargs["audio_root"] = audio_root
     kwargs["video_root"] = video_root
     kwargs["frame_root"] = kwargs.get("frame_root", os.path.join(data_path, "frames"))
-    kwargs["num_frames"] = kwargs.get("num_frames", 8)
+    kwargs["num_frames"] = kwargs.get("num_frames", 64 if is_omni else 8)
     kwargs["max_frames_saved"] = kwargs.get("max_frames_saved", 100)
     kwargs["image_resolution"] = data_args.image_resolution
     kwargs["model_backbone"] = model_args.model_backbone
@@ -317,9 +363,14 @@ def load_ave_retrieval_dataset(model_args, data_args, **kwargs):
         load_from_cache_file=False,
     )
 
-    dataset = dataset.select_columns(
-        ["query_text", "query_image", "query_audio", "cand_text", "cand_video", "dataset_infos"]
-    )
-
-    corpus = None
+    if is_omni:
+        dataset = dataset.select_columns(
+            ["query_text", "query_image", "query_audio", "dataset_infos"]
+        )
+        corpus = build_video_corpus(all_video_ids, **kwargs)
+    else:
+        dataset = dataset.select_columns(
+            ["query_text", "query_image", "query_audio", "cand_text", "cand_video", "dataset_infos"]
+        )
+        corpus = None
     return dataset, corpus

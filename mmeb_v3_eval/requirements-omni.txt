@@ -1,0 +1,17 @@
+accelerate
+av==13.1.0
+datasets==4.7.0
+decord
+huggingface-hub
+imageio
+numpy
+opencv-python-headless<4.12
+pillow
+pyyaml
+qwen-vl-utils==0.0.14
+soundfile==0.13.1
+torch
+torchaudio
+torchvision
+tqdm
+transformers==5.11.0

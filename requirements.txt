@@ -1,3 +1,4 @@
+# Original WeMM-Embedding 2B, 4B and 9B. For Omni use the README Quick start.
 torch
 transformers==5.2.0
 qwen-vl-utils[decord]==0.0.14

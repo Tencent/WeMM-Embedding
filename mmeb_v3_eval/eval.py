@@ -1,3 +1,4 @@
+from dataclasses import replace
 import datetime
 import csv
 import logging
@@ -37,6 +38,7 @@ from src.model.processor import (
     JINA_OMNI,
     LCO_OMNI,
     WEMM_EMBEDDING,
+    WEMM_OMNI,
 )
 from src.utils.basic_utils import batch_to_device, print_rank, print_master
 
@@ -146,6 +148,11 @@ def pad_dataset_to_divisible(dataset, world_size):
     padding_data = dataset.select([i % len(dataset) for i in range(num_to_add)])
     padded_dataset = concatenate_datasets([dataset, padding_data])
     return padded_dataset, padded_size
+
+
+def dense_score_rows(queries, candidates, block_size=64):
+    for start in range(0, len(queries), block_size):
+        yield from np.dot(queries[start:start + block_size], candidates.T)
 
 
 def encode_embeddings(
@@ -521,7 +528,15 @@ def main():
                 dist.barrier(device_ids=[local_rank])
             print_master(f"--- Evaluating {dataset_name} ---")
 
+            task_processor = processor
+            if (model_args.model_backbone == WEMM_OMNI
+                    and dataset_name == "text/LongEmbed/narrativeqa"
+                    and "WeMMEmbeddingOmniMoeModel" in (model.encoder.config.architectures or [])
+                    and (data_args.max_len or 32768) > 131072):
+                task_processor = load_processor(model_args, replace(data_args, max_len=131072))
             current_batch_size = training_args.per_device_eval_batch_size
+            if model_args.model_backbone == WEMM_OMNI and task_config.get("dataset_parser") == "toolde":
+                current_batch_size = 1
             if dataset_name in ["Charades-STA", "QVHighlight", "MomentSeeker", "YouCook2", "Video-MME"]:
                 current_batch_size = min(current_batch_size, 4)
                 print_master(f"Reduced batch size to {current_batch_size} for {dataset_name}")
@@ -608,7 +623,7 @@ def main():
             if do_query:
                 query_start_ts = time.time()
                 print_master("Encoding queries...")
-                eval_qry_collator = MultimodalEvalDataCollator(processor, model_args, data_args, "qry")
+                eval_qry_collator = MultimodalEvalDataCollator(task_processor, model_args, data_args, "qry")
                 eval_qry_loader = DataLoader(
                     eval_qry_dataset,  # pylint: disable=possibly-used-before-assignment
                     batch_size=current_batch_size,
@@ -640,7 +655,7 @@ def main():
             if do_cand:
                 cand_start_ts = time.time()
                 print_master("Encoding candidates...")
-                eval_cand_collator = MultimodalEvalDataCollator(processor, model_args, data_args, "cand")
+                eval_cand_collator = MultimodalEvalDataCollator(task_processor, model_args, data_args, "cand")
                 eval_cand_loader = DataLoader(
                     eval_cand_dataset,  # pylint: disable=possibly-used-before-assignment
                     batch_size=current_batch_size,
@@ -690,7 +705,20 @@ def main():
                     with open(cand_embed_path, 'rb') as f:
                         cand_embed_dict = pickle.load(f)
                     gt_infos = [json.loads(line) for line in open(dataset_info_path)]
-                    pred_dicts = []
+                    metrics_to_report = task_config.get("metrics") or [
+                        "hit", "ndcg", "precision", "recall", "f1", "map", "mrr"]
+                    metrics = RankingMetrics(metrics_to_report)
+                    metric_values = {}
+                    pred_path = os.path.join(data_args.encode_output_path, f"{dataset_name}_pred.jsonl")
+                    pred_count = 0
+
+                    def save_prediction(record):
+                        nonlocal pred_count
+                        predictions.write(json.dumps(record) + "\n")
+                        pred_count += 1
+                        for key, value in metrics.evaluate([record]).items():
+                            metric_values.setdefault(key, []).append(value)
+
 
                     eval_type = str(task_config.get("eval_type", "global")).strip().lower()
                     rank_against_all_candidates = eval_type == "global"
@@ -719,104 +747,92 @@ def main():
                                 f"fallback to global ranking."
                             )
                             rank_against_all_candidates = True
-                    if rank_against_all_candidates:
-                        cand_keys = list(cand_embed_dict.keys())
-                        cand_embeds = np.stack([cand_embed_dict[key] for key in cand_keys])
+                    with open(pred_path + ".tmp", "w") as predictions:
+                        if rank_against_all_candidates:
+                            cand_keys = list(cand_embed_dict.keys())
+                            cand_embeds = np.stack([cand_embed_dict[key] for key in cand_keys])
 
-                        # Compute a score matrix with shape [N_q, N_c].
-                        if qry_embeds.ndim == 3:  # Query: [N_q, L_q, H] | Candidate: [N_c, L_c, H]
-                            qry_embed = torch.from_numpy(qry_embeds)
-                            cand_embeds = [torch.from_numpy(np.array(t)) for t in cand_embeds]
-                            scores = processor.score(
-                                qry_embed, cand_embeds, batch_size=64)  # use ColPali score function
-                            score_matrix = (
-                                scores.detach().cpu().numpy()
-                                if isinstance(scores, torch.Tensor) else np.array(scores))
-                        else:  # Dense
-                            score_matrix = np.dot(qry_embeds, cand_embeds.T)
-
-                        ranked_candids = np.argsort(-score_matrix, axis=1)
-                        for qid, (ranked_candid, gt_info) in tqdm(enumerate(zip(ranked_candids, gt_infos)),
-                                                                  desc=f"Calculating scores for {dataset_name}"):
-                            ranked_idx = (
-                                ranked_candid.tolist()
-                                if isinstance(ranked_candid, np.ndarray) else list(ranked_candid))
-                            rel_docids = (
-                                gt_info["label_name"]
-                                if isinstance(gt_info["label_name"], list) else [gt_info["label_name"]])
-                            rel_scores = gt_info["rel_scores"] if "rel_scores" in gt_info else None
-                            assert rel_scores is None or len(rel_docids) == len(rel_scores)
-
-                            pred_names = [cand_keys[i] for i in ranked_idx]
-                            pred_scores = [float(score_matrix[qid][i]) for i in ranked_idx]
-                            pred_dicts.append({
-                                "query": gt_info.get("query", None),
-                                "prediction": pred_names,
-                                "prediction_scores": pred_scores,
-                                "label": rel_docids,
-                                "rel_scores": rel_scores,
-                            })
-                    else:
-                        for qid, (qry_embed, gt_info) in tqdm(enumerate(zip(qry_embeds, gt_infos)),
-                                                              desc=f"Calculating scores for {dataset_name}"):
-                            pool_names = _local_pool(gt_info)
-                            cand_embeds = np.stack([cand_embed_dict[key] for key in pool_names])
-                            if qry_embeds.ndim == 3:  # Query: [N_q, L_q, H] | Candidate: [N_c, L_c, H]
-                                qry_embed = torch.from_numpy(np.array(qry_embed)).unsqueeze(0)
+                            if qry_embeds.ndim == 3:
+                                qry_embed = torch.from_numpy(qry_embeds)
                                 cand_embeds = [torch.from_numpy(np.array(t)) for t in cand_embeds]
                                 scores = processor.score(
-                                    qry_embed, cand_embeds, batch_size=1024)  # use ColPali score function
-                                score_vector = scores.squeeze(0).detach().cpu().numpy() if isinstance(
-                                    scores, torch.Tensor) else np.array(scores).squeeze(0)
+                                    qry_embed, cand_embeds, batch_size=64)
+                                score_matrix = (
+                                    scores.detach().cpu().numpy()
+                                    if isinstance(scores, torch.Tensor) else np.array(scores))
                             else:
-                                score_vector = np.dot(qry_embed, cand_embeds.T)
+                                score_matrix = dense_score_rows(qry_embeds, cand_embeds)
 
-                            ranked_candids = np.argsort(-score_vector)
-                            ranked_idx = (
-                                ranked_candids.tolist()
-                                if isinstance(ranked_candids, np.ndarray) else list(ranked_candids))
-                            rel_docids = (
-                                gt_info["label_name"]
-                                if isinstance(gt_info["label_name"], list) else [gt_info["label_name"]])
-                            rel_scores = gt_info["rel_scores"] if "rel_scores" in gt_info else None
+                            for score_vector, gt_info in tqdm(zip(score_matrix, gt_infos), total=len(gt_infos),
+                                                              desc=f"Calculating scores for {dataset_name}"):
+                                ranked_idx = np.argsort(-score_vector).tolist()
+                                rel_docids = (
+                                    gt_info["label_name"]
+                                    if isinstance(gt_info["label_name"], list) else [gt_info["label_name"]])
+                                rel_scores = gt_info["rel_scores"] if "rel_scores" in gt_info else None
+                                assert rel_scores is None or len(rel_docids) == len(rel_scores)
 
-                            assert rel_scores is None or len(rel_docids) == len(rel_scores)
+                                pred_names = [cand_keys[i] for i in ranked_idx]
+                                pred_scores = [float(score_vector[i]) for i in ranked_idx]
+                                save_prediction({
+                                    "query": gt_info.get("query", None),
+                                    "prediction": pred_names,
+                                    "prediction_scores": pred_scores,
+                                    "label": rel_docids,
+                                    "rel_scores": rel_scores,
+                                })
+                        else:
+                            for qid, (qry_embed, gt_info) in tqdm(enumerate(zip(qry_embeds, gt_infos)),
+                                                                  desc=f"Calculating scores for {dataset_name}"):
+                                pool_names = _local_pool(gt_info)
+                                cand_embeds = np.stack([cand_embed_dict[key] for key in pool_names])
+                                if qry_embeds.ndim == 3:
+                                    qry_embed = torch.from_numpy(np.array(qry_embed)).unsqueeze(0)
+                                    cand_embeds = [torch.from_numpy(np.array(t)) for t in cand_embeds]
+                                    scores = processor.score(
+                                        qry_embed, cand_embeds, batch_size=1024)
+                                    score_vector = scores.squeeze(0).detach().cpu().numpy() if isinstance(
+                                        scores, torch.Tensor) else np.array(scores).squeeze(0)
+                                else:
+                                    score_vector = np.dot(qry_embed, cand_embeds.T)
 
-                            # Debug: inspect first sample top10
-                            if qid == 0 and dataset_name == "QVHighlight":
-                                top10_idx = ranked_idx[:10]
-                                top10_names = [pool_names[i] for i in top10_idx]
-                                print_master(f"[DEBUG QVHighlight] label: {rel_docids}, top10_idx: {top10_idx},"
-                                             f" top10_names: {top10_names}")
+                                ranked_candids = np.argsort(-score_vector)
+                                ranked_idx = (
+                                    ranked_candids.tolist()
+                                    if isinstance(ranked_candids, np.ndarray) else list(ranked_candids))
+                                rel_docids = (
+                                    gt_info["label_name"]
+                                    if isinstance(gt_info["label_name"], list) else [gt_info["label_name"]])
+                                rel_scores = gt_info["rel_scores"] if "rel_scores" in gt_info else None
 
-                            pred_names = [pool_names[i] for i in ranked_idx]
-                            pred_scores = [float(score_vector[i]) for i in ranked_idx]
-                            pred_dicts.append({
-                                "query": gt_info.get("query", None),
-                                "prediction": pred_names,
-                                "prediction_scores": pred_scores,
-                                "label": rel_docids,
-                                "rel_scores": rel_scores,
-                            })
+                                assert rel_scores is None or len(rel_docids) == len(rel_scores)
+
+                                if qid == 0 and dataset_name == "QVHighlight":
+                                    top10_idx = ranked_idx[:10]
+                                    top10_names = [pool_names[i] for i in top10_idx]
+                                    print_master(f"[DEBUG QVHighlight] label: {rel_docids}, top10_idx: {top10_idx},"
+                                                 f" top10_names: {top10_names}")
+
+                                pred_names = [pool_names[i] for i in ranked_idx]
+                                pred_scores = [float(score_vector[i]) for i in ranked_idx]
+                                save_prediction({
+                                    "query": gt_info.get("query", None),
+                                    "prediction": pred_names,
+                                    "prediction_scores": pred_scores,
+                                    "label": rel_docids,
+                                    "rel_scores": rel_scores,
+                                })
 
                     score_path = os.path.join(data_args.encode_output_path, f"{dataset_name}_score.json")
-                    pred_path = os.path.join(data_args.encode_output_path, f"{dataset_name}_pred.jsonl")
-
-                    metrics_to_report = task_config["metrics"] if task_config.get("metrics", None) is not None else [
-                        "hit", "ndcg", "precision", "recall", "f1", "map", "mrr"]
-                    metrics = RankingMetrics(metrics_to_report)
-                    score_dict = metrics.evaluate(pred_dicts)
-                    formatted = {k: f"{v:.4f}" for k, v in score_dict.items()}
-                    score_dict["num_pred"] = len(pred_dicts)
-                    score_dict["num_data"] = len(gt_infos)
-                    print_master(f"Score of {dataset_name}:")
-                    print_master(formatted)
-                    print_master(f"Outputting final score to: {score_path}")
-                    with open(score_path, "w") as f:
-                        json.dump(score_dict, f, indent=4)
-                    with open(pred_path, "w") as f:
-                        for pred in pred_dicts:
-                            f.write(json.dumps(pred) + '\n')
+                    if pred_count != len(gt_infos) or pred_count == 0:
+                        raise ValueError(f"Incomplete predictions: {pred_count} / {len(gt_infos)}")
+                    score_dict = {key: float(np.mean(values)) for key, values in metric_values.items()}
+                    score_dict.update(num_pred=pred_count, num_data=len(gt_infos))
+                    print_master(f"Score of {dataset_name}: {score_dict}")
+                    os.replace(pred_path + ".tmp", pred_path)
+                    with open(score_path + ".tmp", "w") as f:
+                        json.dump(score_dict, f, indent=4, allow_nan=False)
+                    os.replace(score_path + ".tmp", score_path)
                 score_seconds = time.time() - score_start_ts
 
         except Exception as e:

@@ -1,0 +1,13 @@
+# Install matching PyTorch, TorchVision and TorchAudio builds for your device first.
+transformers==5.11.0
+accelerate>=1.13,<2
+qwen-vl-utils==0.0.14
+numpy>=1.26,<3
+Pillow>=10,<14
+soundfile>=0.12,<0.15
+av==13.1.0
+# Tested with PyTorch 2.10.0 and FFmpeg shared libraries.
+torchcodec==0.10.0
+requests>=2.31,<3
+safetensors
+gguf==0.19.0

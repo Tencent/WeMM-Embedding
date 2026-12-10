@@ -1,0 +1,17 @@
+--- a/vllm/model_executor/models/registry.py
++++ b/vllm/model_executor/models/registry.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """Whenever you add an architecture to this page, please also update
+@@ -342,6 +343,9 @@
+ }
+ 
+ _MULTIMODAL_MODELS = {
++    "WeMMEmbeddingOmniModel": ("wemm_embedding", "WeMMEmbeddingOmniModel"),
++    "WeMMOmniEmbedding": ("wemm_embedding", "WeMMOmniEmbedding"),
++    "WeMMEmbeddingOmniMoeModel": ("wemm_embedding", "WeMMEmbeddingOmniMoeModel"),
+     # [Decoder-only]
+     "AriaForConditionalGeneration": ("aria", "AriaForConditionalGeneration"),
+     "AudioFlamingo3ForConditionalGeneration": (

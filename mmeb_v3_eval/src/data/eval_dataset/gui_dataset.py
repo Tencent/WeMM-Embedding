@@ -2,7 +2,7 @@ import ast
 import os
 from typing import List
 from src.utils.basic_utils import print_master
-from src.model.processor import PHI3V, VLM_IMAGE_TOKENS
+from src.model.processor import PHI3V, VLM_IMAGE_TOKENS, WEMM_OMNI
 from src.constant.dataset_hf_path import EVAL_DATASET_HF_PATH
 from src.constant.dataset_hflocal_path import EVAL_DATASET_HF_PATH as EVAL_DATASET_LOCAL_PATH
 from src.utils.dataset_utils import load_hf_dataset, sample_dataset
@@ -14,7 +14,7 @@ from src.data.eval_dataset.base_eval_dataset import (
 )
 
 
-def process_multi_images(image_basedir, image_paths) -> List[str | None]:
+def process_multi_images(image_basedir, image_paths, model_backbone=None) -> List[str | None]:
     if not image_paths:
         return [""]
 
@@ -29,7 +29,7 @@ def process_multi_images(image_basedir, image_paths) -> List[str | None]:
     for image_path in image_paths:
         if not image_path:
             img_path_list.append("")
-        elif image_path in seen:
+        elif model_backbone != WEMM_OMNI and image_path in seen:
             # Some GUI trajectory samples reference the same screenshot several
             # times; keep only the first occurrence so repeated references do
             # not shift the image-to-placeholder alignment.
@@ -61,8 +61,8 @@ def data_prepare(batch_dict, **kwargs):
         cand_texts.append([pos_text])
         # 20240227 defer image loading and transforming to data-loader to avoid
         # repeatedly Serialization/Deserialization of PIL Images
-        qry_img_paths = process_multi_images(image_root, qry_image_path)
-        pos_img_paths = process_multi_images(image_root, pos_image_path)
+        qry_img_paths = process_multi_images(image_root, qry_image_path, model_backbone)
+        pos_img_paths = process_multi_images(image_root, pos_image_path, model_backbone)
         query_images.append(
             [
                 ImageVideoInstance(
@@ -104,7 +104,7 @@ def corpus_prepare(batch_dict, **kwargs):
         if model_backbone != PHI3V:
             cand_text = cand_text.replace(VLM_IMAGE_TOKENS[PHI3V], VLM_IMAGE_TOKENS[model_backbone])
         cand_texts.append([cand_text])
-        cand_image_paths = process_multi_images(image_root, cand_image_path)
+        cand_image_paths = process_multi_images(image_root, cand_image_path, model_backbone)
         cand_images.append(
             [
                 ImageVideoInstance(
