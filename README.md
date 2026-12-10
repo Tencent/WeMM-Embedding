@@ -35,8 +35,6 @@
   <img src="assets/omni-performance.png" width="100%" alt="Figure 1 from the WeMM-Embedding-Omni technical report: MMEB-v3 scores by activated parameters and performance across benchmarks">
 </p>
 
-“In-House” shows results on the authors’ internal vision-language and audio evaluation sets.
-
 ## Model Zoo
 
 All five models support Matryoshka embeddings. The 35B-A3B mixture-of-experts model activates about 3B parameters per token.
