@@ -1,4 +1,4 @@
-<h1 align="center">WeMM-Embedding: WeChat Multi-Modal Embedding</h1>
+<h1 align="center">WeMM-Embedding-Omni</h1>
 
 <p align="center">
   <a href="./README.md">English</a> | <b>中文</b>
@@ -11,170 +11,263 @@
   <a href="https://huggingface.co/collections/tencent/wemm-embedding">
     <img src="https://img.shields.io/badge/🤗-Hugging%20Face-yellow" alt="Hugging Face">
   </a>
-  <a href="https://arxiv.org/abs/2608.24053">
+  <a href="https://arxiv.org/abs/2612.15097">
     <img src="https://img.shields.io/badge/📄-Technical%20Report-red" alt="Technical Report">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
   </a>
-</p>
-
-WeMM-Embedding 是由微信视觉团队（WeChat Vision）研发的通用多模态 Embedding 模型系列。它为文本、图像、视频、视觉文档以及交错多模态输入提供统一表示，并在覆盖多种任务与领域的多个评测基准上取得了领先性能。
-
-<p align="center">
-  <a href="assets/performance-overview.pdf">
-    <img src="assets/performance-overview.png" width="100%" alt="WeMM-Embedding Performance Overview">
+  <a href="mmeb_v3_eval/README.md">
+    <img src="https://img.shields.io/badge/MMEB--v3-Evaluation-5865F2" alt="MMEB-v3 复现">
   </a>
 </p>
 
+## 最新动态
+
+- **2026-12-08** · 发布 **WeMM-Embedding-Omni**（0.9B、3B、5B、9B、35B-A3B），全模态向量模型系列，支持文本、图像、视觉文档、音频和视频。详见[模型库](#模型库)。
+- **2026-08-25** · 发布 **WeMM-Embedding**（2B、4B、9B），视觉语言（VL）向量模型系列，支持文本、图像、视觉文档和视频。权重、推理示例、服务部署与评测结果详见 [WeMM-Embedding 文档](https://github.com/Tencent/WeMM-Embedding/blob/9c4b6ac98699c60450c4c498bd6431b2422fe3f1/README_zh.md)。
+
+## 简介
+
+**WeMM-Embedding-Omni** 是微信视觉团队推出的全模态向量模型系列，可将文本、图像、视觉文档、音频和视频映射到同一向量空间。基于 [WeMM-Video](https://github.com/Tencent/WeMM-Video) 构建，模型原生支持视频画面与音轨的联合编码，并可处理跨模态交错输入。全系列涵盖 0.9B 至 35B-A3B 多个规模，在各项多模态评测基准上达到领先水平，在音频与音视频理解任务上领先优势尤为显著。
+
+<p align="center">
+  <img src="assets/omni-performance.png" width="100%" alt="WeMM-Embedding-Omni 技术报告图 1：不同激活参数量的 MMEB-v3 成绩与跨基准性能对比">
+</p>
+
+图中 “In-House” 指作者内部的视觉语言和音频评测集。
+
 ## 模型库
 
-| 模型 | Matryoshka 维度 | Hugging Face |
-| --- | --- | --- |
-| WeMM-Embedding-2B | `64, 128, 256, 512, 1024, 2048` | [🤗 Link](https://huggingface.co/tencent/WeMM-Embedding-2B) |
-| WeMM-Embedding-4B | `64, 128, 256, 512, 1024, 2560` | [🤗 Link](https://huggingface.co/tencent/WeMM-Embedding-4B) |
-| WeMM-Embedding-9B | `64, 128, 256, 512, 1024, 2048, 4096` | [🤗 Link](https://huggingface.co/tencent/WeMM-Embedding-9B) |
+五款模型均支持 Matryoshka 向量维度截断。35B-A3B 采用混合专家架构，每个 token 约激活 3B 参数。
 
-所有模型均支持文本、图像、视频、视觉文档以及交错多模态输入。Embedding 取自专用 `<embedding>` token 位置的最后一层 hidden state，并经过 L2 归一化。当前暂不支持音频输入。
+| 模型 | 完整向量维度 | MMEB-v3 | MVEB（音视频） | Hugging Face |
+| --- | ---: | ---: | ---: | --- |
+| WeMM-Embedding-Omni-0.9B | 1024 | 58.1 | 63.2 | [模型页](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B) |
+| WeMM-Embedding-Omni-3B | 2048 | 61.8 | 67.8 | [模型页](https://huggingface.co/tencent/WeMM-Embedding-Omni-3B) |
+| WeMM-Embedding-Omni-5B | 2560 | 63.8 | 70.1 | [模型页](https://huggingface.co/tencent/WeMM-Embedding-Omni-5B) |
+| WeMM-Embedding-Omni-9B | 4096 | 64.7 | 70.4 | [模型页](https://huggingface.co/tencent/WeMM-Embedding-Omni-9B) |
+| WeMM-Embedding-Omni-35B-A3B | 2048 | 65.4 | 71.3 | [模型页](https://huggingface.co/tencent/WeMM-Embedding-Omni-35B-A3B) |
 
+## 快速开始
 
-## 安装
-
-```bash
-pip install -r requirements.txt
-```
-
-## Transformers
-
-推理与复现建议使用 `transformers==5.2.0`，更新版本可能在预处理行为上有所差异。
+以下示例在 CUDA GPU 上直接使用 `tencent/WeMM-Embedding-Omni-3B`，可将 `model_id` 替换为模型库中的其他模型或本地目录。
 
 ```bash
-python examples/transformers_inference.py \
-  --model /path/to/WeMM-Embedding-2B \
-  --image /path/to/image.jpg \
-  --video /path/to/video.mp4 \
-  --dimension 2048
+pip install huggingface-hub
+pip install torch torchvision torchaudio accelerate transformers==5.11.0 \
+  -r "$(hf download tencent/WeMM-Embedding-Omni-3B requirements-inference.txt)"
 ```
 
-该示例会分别生成文本、图像和视频的独立 Embedding。省略 `--dimension` 则使用完整 Embedding 维度。
+五款 Omni 发布模型请使用 **`transformers==5.11.0`**。模型自带的处理器会在加载时校验这一精确版本。运行下方 Sentence Transformers 示例时，还需安装 **`sentence-transformers==5.7.0`**。以下示例已在 BF16 和 PyTorch 2.13.0（CUDA 12.9）环境下验证。
 
-## Sentence Transformers
+跨卡加载 35B-A3B 时，请安装与 CUDA 匹配的 `flash-linear-attention` 和 `causal-conv1d`，传入 `device_map="auto"` 并省略 `.to("cuda")`。仓库根目录的 `requirements.txt` 用于 WeMM-Embedding（VL）2B/4B/9B 模型。
+
+[GGUF 运行代码](runtime/gguf)的构建方法、Python 推理和原生 C++ 推理示例见 [0.9B GGUF 模型卡](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B-GGUF#python-hybrid-inference)。
+
+### Transformers
+
+在仓库根目录运行以下代码。先做一次图文匹配：哪条描述更符合[这张剧照](assets/bunny.jpg)？后面的音频和视频示例也取自[同一段《Big Buck Bunny》短片](assets/bunny.mp4)。
+
+```python
+import torch
+from torch.nn.functional import cosine_similarity
+from transformers import AutoModel, AutoProcessor
+
+model_id = "tencent/WeMM-Embedding-Omni-3B"
+processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
+model = AutoModel.from_pretrained(
+    model_id, trust_remote_code=True, dtype=torch.bfloat16, attn_implementation="sdpa"
+).eval().to("cuda")
+
+
+@torch.inference_mode()
+def embed(inputs, dimension=None):
+    inputs = {name: tensor.to(model.device) for name, tensor in inputs.items()}
+    return model(**inputs, dimension=dimension).embeddings.float()
+
+
+picture = embed(processor(image="assets/bunny.jpg"))
+for caption in ["A rabbit standing in the grass.", "A train arriving at a station."]:
+    text = embed(processor(text=caption))
+    print(f"{cosine_similarity(picture, text).item():.3f}  {caption}")
+```
+
+3B 示例输出：
+
+```text
+0.560  A rabbit standing in the grass.
+0.271  A train arriving at a station.
+```
+
+<details>
+<summary>音频与视频</summary>
+
+可以单独编码音轨、只编码视频画面，也可以将画面和原声编码为一个向量。
+
+```python
+audio = embed(processor(audio="assets/bunny.wav"))
+frames = embed(processor(video="assets/bunny.mp4"))
+video_with_sound = embed(processor(video="assets/bunny.mp4", use_audio_in_video=True))
+```
+
+如果音轨来自独立文件，可以同时传入视频和音频路径。
+
+```python
+video_with_external_audio = embed(processor(video="assets/bunny.mp4", audio="assets/bunny.wav"))
+```
+
+</details>
+
+<details>
+<summary>组合文本、图像和音频</summary>
+
+图像和描述可以直接一起传入。这里指定输出为 256 维。
+
+```python
+captioned_image = embed(processor(image="assets/bunny.jpg", text="A rabbit in the grass."), dimension=256)
+```
+
+如果需要在文字中穿插图像和音频，按阅读顺序写占位符，再按相同顺序列出文件。整个场景输出一个向量。
+
+```python
+scene = {
+    "conversations": [{"from": "human", "value": "Scene: <image> Soundtrack: <audio>"}],
+    "media": [
+        {"type": "image", "path": "bunny.jpg"},
+        {"type": "audio", "path": "bunny.wav"},
+    ],
+}
+scene_embedding = embed(processor.prepare(scene, media_root="assets"))
+```
+
+</details>
+
+### Sentence Transformers
+
+可以直接通过 Hugging Face 模型 ID（或本地模型目录）加载。示例按输入顺序为文本和图片各返回一个 256 维向量。
 
 ```bash
-python examples/sentence_transformers_inference.py \
-  --model /path/to/WeMM-Embedding-2B \
-  --image /path/to/image.jpg \
-  --video /path/to/video.mp4 \
-  --dimension 2048
+pip install sentence-transformers==5.7.0 transformers==5.11.0
 ```
 
-`SentenceTransformer` 可直接加载模型，因此除本地路径外，也可使用 Hugging Face 模型 id（例如 `tencent/WeMM-Embedding-2B`）。文本、图像和视频输入均通过 `SentenceTransformer.encode()` 处理，MRL 维度由 `--dimension` 指定。
+```python
+from sentence_transformers import SentenceTransformer
+
+model_id = "tencent/WeMM-Embedding-Omni-3B"
+model = SentenceTransformer(model_id, trust_remote_code=True)
+samples = ["A rabbit standing in the grass.", {"image": "assets/bunny.jpg"}]
+vectors = model.encode(samples, dimension=256)
+print(vectors.shape)  # (2, 256)
+```
 
 ## 服务部署
 
-已验证版本：vLLM `0.27.0` 与 SGLang `0.5.9`。
+### 选择后端
 
-vLLM：
+| 后端 | 示例格式 | 请求接口 |
+| --- | --- | --- |
+| Transformers | BF16 | `POST /embed` |
+| vLLM 0.31.0（Omni 补丁） | BF16 | `POST /v1/embeddings` |
+| SGLang 0.5.19（Omni 补丁） | BF16 | `POST /encode` |
 
-```bash
-MODEL_PATH=/path/to/WeMM-Embedding-2B
-vllm serve "$MODEL_PATH" \
-  --runner pooling \
-  --chat-template "$MODEL_PATH/embedding_chat_template.jinja"
-```
+### Transformers HTTP
 
-SGLang：
-
-```bash
-MODEL_PATH=/path/to/WeMM-Embedding-2B
-python scripts/patch_sglang_video.py
-python -m sglang.launch_server \
-  --model-path "$MODEL_PATH" \
-  --is-embedding \
-  --enable-precise-embedding-interpolation
-```
-
-也可使用等价的一键脚本：`scripts/serve_vllm.sh` 与 `scripts/serve_sglang.sh`。
-
-## Matryoshka Embedding
-
-对于支持的维度 `d`，截取完整 Embedding 后重新归一化：
-
-```python
-embedding = torch.nn.functional.normalize(embedding[..., :d], dim=-1)
-```
-
-在 MMEB-v2 上，2B 模型在 256 维时仍可保留完整维度图像与视频性能的 98.7%。
-
-## 评测
-
-### MMEB-v2
-
-结果来自[技术报告](assets/WeMM_Embedding_tech_report.pdf) Table 1，覆盖 78 个数据集。图像与视频任务使用 Hit@1，视觉文档任务使用 NDCG@5。分数越高越好。
-
-| Model | Size | AVG | Image | Video | VisDoc |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| VLM2Vec | 2B | 47.8 | 59.7 | 29.0 | 44.0 |
-| GME | 2B | 55.4 | 51.9 | 33.9 | 76.8 |
-| VLM2Vec-V2 | 2B | 59.3 | 64.9 | 34.9 | 69.2 |
-| Qwen3-VL-Embedding | 2B | 73.2 | 75.0 | 61.9 | 79.2 |
-| DME-Small† | 2B | 74.8 | 75.9 | 65.6 | 79.9 |
-| **WeMM-Embedding** | **2B** | **77.9** | **79.6** | **70.8** | **80.7** |
-| **WeMM-Embedding** | **4B** | **79.2** | **80.8** | **72.1** | **82.0** |
-| VLM2Vec | 8B | 53.2 | 65.5 | 34.0 | 49.1 |
-| GME | 8B | 59.2 | 56.0 | 38.6 | 79.3 |
-| Qwen3-VL-Embedding | 8B | 77.8 | 80.1 | 67.1 | 82.4 |
-| DME-Medium† | 9B | 78.4 | 79.8 | 70.8 | 82.0 |
-| **WeMM-Embedding** | **9B** | **80.6** | **81.9** | **74.3** | **83.3** |
-
-† 闭源榜单提交，未公开发布模型权重或公开推理接口。
-
-### MMEB-v3
-
-全部 190 个任务的评测结果，评测集详情见[技术报告](assets/WeMM_Embedding_tech_report.pdf)。V3-All 包含 78 个 MMEB-v2 任务、53 个文本任务、47 个 agent 任务、11 个音频任务以及 MCMR。不支持的任务记为零分。
-
-| Model | Size | V3-All | Text | Agent | MCMR | Audio |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| VLM2Vec-V2 | 2B | 38.3 | 24.5 | 28.7 | 4.1 | 0.0 |
-| Omni-Embed-Nemotron | 3B | 43.5 | 39.2 | 36.5 | 26.1 | 36.5 |
-| E5-Omni | 3B | 44.6 | 26.7 | 36.9 | 31.9 | 30.8 |
-| Qwen3-VL-Embedding | 2B | 50.9 | 39.2 | 39.3 | 42.0 | 0.0 |
-| **WeMM-Embedding** | **2B** | **55.8** | **45.3** | **44.1** | **42.5** | **0.0** |
-| **WeMM-Embedding** | **4B** | **58.0** | **47.9** | **48.1** | **41.9** | **0.0** |
-| WAVE | 7B | 26.3 | 13.7 | 11.3 | 8.9 | 31.8 |
-| VLM2Vec | 8B | 32.9 | 22.2 | 19.7 | 0.9 | 0.0 |
-| LCO-Embedding-Omni | 7B | 40.6 | 32.4 | 27.8 | 20.0 | 43.2 |
-| GME | 8B | 43.6 | 37.1 | 35.6 | 27.3 | 0.0 |
-| E5-Omni | 7B | 47.1 | 26.9 | 36.7 | 41.1 | 43.0 |
-| Tianmu-Emb-Uni | 8B | 53.3 | 43.6 | 39.4 | 38.8 | 38.9 |
-| Qwen3-VL-Embedding | 8B | 53.5 | 42.5 | 38.4 | 38.0 | 0.0 |
-| **WeMM-Embedding** | **9B** | **59.3** | **48.8** | **50.1** | **49.3** | **0.0** |
-
-文本任务使用 NDCG@5；agent、MCMR 与音频任务使用 Hit@1。
-
-2026-09-16：按任务全局检索更新了 PeerQA、DeepPlanning 的分数及相关汇总（[#9](https://github.com/Tencent/WeMM-Embedding/issues/9)）。
-
-`mmeb_v3_eval/` 包含用于产出报告结果的 MMEB-v3 评测代码。它基于官方 [TIGER-AI-Lab/VLM2Vec](https://github.com/TIGER-AI-Lab/VLM2Vec) 流水线，仅做最小改动：多机多卡推理（`torchrun --nnodes=N`）、实现我们预处理与 batched inference 的 `wemm_embedding` backbone、与已发布模型对齐的数据集 instruction，以及 64 帧视频采样。数据下载、单机与多机命令见 `mmeb_v3_eval/README.md`。
+在仓库根目录启动示例服务（默认加载 `tencent/WeMM-Embedding-Omni-3B`，也可通过 `MODEL` 指定其他模型 ID 或本地路径），响应中的 `embedding` 字段即为向量。
 
 ```bash
-cd mmeb_v3_eval
-DATA_ROOT=/path/to/MMEB-V3 bash scripts/download_data.sh
-MODEL_PATH=/path/to/WeMM-Embedding-2B DATA_BASEDIR=/path/to/MMEB-V3 \
-OUTPUT_DIR=exps/wemm_embedding bash scripts/run_eval.sh
+pip install fastapi uvicorn python-multipart
+uvicorn examples.omni_server:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-## 引用
+```bash
+curl -s http://127.0.0.1:8000/embed -F 'text=A rabbit in the grass.' -F dimensions=256
+curl -s http://127.0.0.1:8000/embed -F video=@assets/bunny.mp4 -F use_audio_in_video=true
+```
 
-如果本仓库对你有帮助，欢迎点亮 ⭐ 并引用：
+### 使用 Docker 部署原生后端
+
+Docker 使用 `serving/vllm.sh` 和 `serving/sglang.sh` 启动 Omni 模型。仓库中的 `scripts/serve_*.sh` 用于上一代 WeMM-Embedding 视觉语言模型。
+
+安装 Docker Compose 和 NVIDIA Container Toolkit，先将 BF16 模型下载到本地（默认 `./WeMM-Embedding-Omni-3B`，也可通过 `MODEL` 指定其他本地目录），再在仓库根目录选择后端构建并启动服务，通过 `127.0.0.1:8000` 提供向量接口。
+
+```bash
+hf download tencent/WeMM-Embedding-Omni-3B --local-dir ./WeMM-Embedding-Omni-3B
+```
+
+原生后端默认单并发，以对齐参考向量。媒体从客户端上传，每项上限 100 MiB。对外提供服务前，请配置鉴权、请求体大小限制和网络隔离。
+
+**vLLM 0.31.0**
+
+```bash
+docker compose build vllm-031
+docker compose up vllm-031
+```
+
+**SGLang 0.5.19**
+
+```bash
+docker compose build sglang-0519
+docker compose up sglang-0519
+```
+
+35B-A3B 启动前设置 `export TENSOR_PARALLEL_SIZE=2`。非 Docker 环境的安装步骤见[原生补丁说明](patch/README.md)。
+
+#### 发送请求
+
+另开终端，按已启动的后端选择命令。客户端输出 JSON 格式的向量。仅编码视频画面时省略 `--use-audio-in-video`。
+
+```bash
+python examples/omni_client.py vllm --text "A rabbit in the grass." --dimensions 256
+python examples/omni_client.py vllm --video assets/bunny.mp4 --use-audio-in-video
+```
+
+```bash
+python examples/omni_client.py sglang --text "A rabbit in the grass." --dimensions 256
+python examples/omni_client.py sglang --video assets/bunny.mp4 --use-audio-in-video
+```
+
+## MMEB-v3 评测
+
+[Omni 技术报告](https://arxiv.org/abs/2612.15097)表 3 使用单向量表示，总分为 190 个任务的等权平均。图像类包含 MCMR，18 个视频任务仅使用画面帧。模型库中的 MVEB 成绩对应音视频联合输入。
+
+| 模型 | 总分 | 图像（37） | 视频（18） | 视觉文档（24） | 音频（11） | 文本（53） | Agent（47） |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.9B | 58.1 | 73.0 | 66.5 | 78.5 | 49.9 | 45.6 | 48.8 |
+| 3B | 61.8 | 78.2 | 70.8 | 80.8 | 54.3 | 49.2 | 51.7 |
+| 5B | 63.8 | 79.4 | 72.8 | 82.2 | 56.6 | 52.5 | 52.9 |
+| 9B | 64.7 | 81.1 | 74.5 | 82.9 | 57.0 | 52.9 | 54.1 |
+| 35B-A3B | 65.4 | 80.8 | 75.1 | 82.7 | 54.1 | 54.8 | 55.2 |
+
+数据下载以及单机、多机评测命令见 [MMEB-v3 复现说明](mmeb_v3_eval/README.md)。
+
+## 技术报告
+
+**WeMM-Embedding-Omni** · [arXiv](https://arxiv.org/abs/2612.15097)
+
+```bibtex
+@article{wemm-embedding-omni,
+  title = {WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales},
+  author = {Junjie Zhou and Ke Mei and Lei Li and Tianyi Wang and Qijie Wei and Guanyou He and Jinjing Huang and Chen Ling and Rihong Qiu and Feng Lin and Fengyun Rao and Jing Lyu},
+  year = {2026},
+  eprint = {2612.15097},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2612.15097}
+}
+```
+
+**WeMM-Embedding（VL）** · [arXiv](https://arxiv.org/abs/2608.24053)
+
 ```bibtex
 @article{wemm-embedding,
-      title={WeMM-Embedding: WeChat Multi-Modal Embedding Technical Report}, 
-      author={Junjie Zhou and Ke Mei and Lei Li and Tianyi Wang and Fengyun Rao and Jing Lyu},
-      year={2026},
-      eprint={2608.24053},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2608.24053}, 
+  title = {WeMM-Embedding: WeChat Multi-Modal Embedding Technical Report},
+  author = {Junjie Zhou and Ke Mei and Lei Li and Tianyi Wang and Fengyun Rao and Jing Lyu},
+  year = {2026},
+  eprint = {2608.24053},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2608.24053}
 }
 ```
 
@@ -182,4 +275,4 @@ OUTPUT_DIR=exps/wemm_embedding bash scripts/run_eval.sh
 
 除非另有说明，本仓库中由腾讯撰写的代码以 [Apache License 2.0](LICENSE) 发布。
 
-第三方组件保留其原始许可证与版权声明。使用前请查阅相应源文件。
+第三方组件及样例素材的授权见[第三方声明](THIRD_PARTY_NOTICES.md)和[素材署名](assets/README.md)。

@@ -1,0 +1,196 @@
+{
+  "upstream_tag": "v0.5.19",
+  "compatibility": {},
+  "files": {
+    "sglang/srt/arg_groups/model_hook.py": {
+      "upstream_sha256": "395d03d17c182f21600ed6169e5280f0cb197adad6fa59f9c7b511954a76512f",
+      "sha256": "580d3423c18e26d5130801fc37f273ae50298a08b295105fa5d8cf2ed7d6f6ea",
+      "patch_sha256": "cba27d57f2a12401d42aed203676eb369f91223df0c76d3b1c3e714ce777a390"
+    },
+    "sglang/srt/arg_groups/model_overrides/qwen3_5.py": {
+      "upstream_sha256": "e782c63b52ed3a86d96d4120edaec45b5f3f867d2cdaba6b8521e4a94e23e294",
+      "sha256": "57b3db8761f3c8e4690dd4341d36470e36a7d594961f914dff73a71aa9f23212",
+      "patch_sha256": "f87bbb0793eb552c0a5c9b1a5e75c41700e02799fc450949d84f7ffa090af472"
+    },
+    "sglang/srt/arg_groups/model_overrides/qwen3_moe.py": {
+      "upstream_sha256": "89bc45db17b9ffdbd7d5d5c5cf4565cdd0c1d4a13cb3de2cffbff90cdd183dcf",
+      "sha256": "39f4dc3cc1c5b9a246db72a3edd0e975804931d5d2bb77209d2fdd6aeaf6f9ab",
+      "patch_sha256": "deb04994557455fc14cb2203f7594d0e19084667b744f709dbe83ccc66c24e89"
+    },
+    "sglang/srt/arg_groups/overrides.py": {
+      "upstream_sha256": "af4086d5c3bbfc8789d82b196240226785c104809c48cb1f9a24f6962cafe4ac",
+      "sha256": "a01915ad9712dcc60e349aad1fe45f895574855611c01d8003cd7fc518ca5ea3",
+      "patch_sha256": "65b191715e81e75ecc4f615f4e4bbb026956ba479c867bd3bb2862effe7df995"
+    },
+    "sglang/srt/configs/model_config.py": {
+      "upstream_sha256": "da8db3fd906bc4fdf412cd8cd2ea1787a3385a948bea41cbc66c6fd75664d6b7",
+      "sha256": "9d8c5c16ea8b91e7c90e166135a2f60bc631c643a30e28a52b23e852d930a5a3",
+      "patch_sha256": "93e3617ca68719c08314377b944565e7ae986418bbd07d32de25234b601f664b"
+    },
+    "sglang/srt/entrypoints/engine.py": {
+      "upstream_sha256": "7617f78e85c00643d0d16896770b5727be066ded5f18bcbc0786ff397825bc72",
+      "sha256": "08283ed289da3318721da8008ce65cd1f8f63f1eb8b51e911109ec97b9b6bffa",
+      "patch_sha256": "3ec887220bb63b3e193683474db7c275c1d7a5bb72c6fce7bad911c02d616cc8"
+    },
+    "sglang/srt/managers/io_struct.py": {
+      "upstream_sha256": "ebe1d216c98d0918c39089832f872a225977ce53c244680c9bcee51dee70e9e6",
+      "sha256": "321022d0e23b67728652e248a42a502b2987d22952ccd6b6ecadc7368126fbd2",
+      "patch_sha256": "87e6858dcf09738386efcb813bf4f5bbe45823eba38c4d2289ae231f797a4ab4"
+    },
+    "sglang/srt/managers/tokenizer_manager.py": {
+      "upstream_sha256": "bdfaa4f4f214515f2138a3a82e8215882735490dfa85c271d2c41830b682ad33",
+      "sha256": "dd646b34eaffc0269e1f8223716c48d193e8e127a966f31794905fba24bd7cc5",
+      "patch_sha256": "d6376bc88f9418d2b96fb89b5291656a2fc0d2b61ba8d5bb8720e94e11216981"
+    },
+    "sglang/srt/models/qwen3_5.py": {
+      "upstream_sha256": "51e1902fc211202d198c53940ab28b9d21bc5496bd185d1a90325b541bb9b1f2",
+      "sha256": "b0e82e5165eb9cf1b71107c7debc4fdc25260e36bf143fbb71389ba61e4f74d3",
+      "patch_sha256": "0f4ab56ed54bb0cb0c359965f558995bbd3e906d1bea15f8ba799e3c5ac065ca"
+    },
+    "sglang/srt/models/wemm_embedding.py": {
+      "upstream_sha256": null,
+      "sha256": "10106e77cd2161c363515137b99b9cab9e6ab4e8d1cf325d53990806fb6fba33"
+    },
+    "sglang/srt/models/wemm_embedding_base.py": {
+      "upstream_sha256": null,
+      "sha256": "1510c82c6533b046af9f0d87a4c8a7ab7367041d614ad5774752f59addae23a8"
+    },
+    "sglang/srt/models/wemm_embedding_moe_numerics.py": {
+      "upstream_sha256": null,
+      "sha256": "3b05735c0ab2103cc1e6d80f574ad1e97d18dce99b4ac55ec482e9285e2cb495",
+      "shared": "wemm_embedding_moe_numerics.py"
+    },
+    "sglang/srt/models/wemm_embedding_moe_reference.py": {
+      "upstream_sha256": null,
+      "sha256": "e0b0a7100f196b2cfae375bdafe3926ea64e6abb575b90a918f0967395e63b38"
+    },
+    "sglang/srt/models/wemm_embedding_moe_views.py": {
+      "upstream_sha256": null,
+      "sha256": "12f562697d7fc2eae0cede33f240ef2f2767508954d5cab87a761aeb8617458a"
+    },
+    "sglang/srt/models/wemm_embedding_pooling.py": {
+      "upstream_sha256": null,
+      "sha256": "70b673e85e68bfb95427a9983bf35b1bf07f0926675c1f921ffde1da20c76442",
+      "shared": "wemm_embedding_pooling.py"
+    },
+    "sglang/srt/models/wemm_embedding_vision_projection.py": {
+      "upstream_sha256": null,
+      "sha256": "5d921d3dabb4146342cff0277476ec32035c20c96af67ae9d551ed8ceb6b7fac"
+    },
+    "sglang/srt/models/wemm_qformer_bert.py": {
+      "upstream_sha256": null,
+      "sha256": "2133404241d7583ca9fb61813833aebdc3b3550a8818af83486cb5ea99e1c62e",
+      "shared": "wemm_qformer_bert.py"
+    },
+    "sglang/srt/models/wemm_whisper.py": {
+      "upstream_sha256": null,
+      "sha256": "a9e737a892f984cc3c979165a5fe208cc5b6ea847bb8071aca5f71950541b2c7"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding.py": {
+      "upstream_sha256": null,
+      "sha256": "b89ab75a7eb8512b7a0dd099015fe9e401ed249bf6b78d63244c22720b8a02c5"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/__init__.py": {
+      "upstream_sha256": null,
+      "sha256": "1c3df18511b0899cc5ef51ecda0b83b17043d3f7960832b0962ec9f93676f71d"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/audio_features.py": {
+      "upstream_sha256": null,
+      "sha256": "660950b5f486fc02d27a170b0a1fc132edca7c1ffb5537bf1dba8dea619d0790",
+      "shared": "audio_features.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/av_fallback.py": {
+      "upstream_sha256": null,
+      "sha256": "39bd34f07fe4712bb1c2678e9802523b5c891f9048631ff253a04abd0e167397",
+      "shared": "av_fallback.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/chat_template.py": {
+      "upstream_sha256": null,
+      "sha256": "debb1c98a7af3a8a7ba9363da8753950073a72e095f6a1d669c3f3f48f46a15c",
+      "shared": "chat_template.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/codec.py": {
+      "upstream_sha256": null,
+      "sha256": "9d6d43c7b306ff17aecaeb2dfc21d5fc29df07e97631149b836bbee0be5681ca",
+      "shared": "codec.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/decoder_fallback.py": {
+      "upstream_sha256": null,
+      "sha256": "eb8e7483a1eb0564f9cefca4dbcdb6faf34439c5ebb44e99609861704f9291f1",
+      "shared": "decoder_fallback.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/embedding_profile.py": {
+      "upstream_sha256": null,
+      "sha256": "6239ddf443008e70584935dc3403e734c5c2cb9ff2beb66008d6f88d3c4db7a6",
+      "shared": "embedding_profile.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/io.py": {
+      "upstream_sha256": null,
+      "sha256": "b5e33e16ae6e185683d7e0ad3e8d9d3d086a0b5ce437f3fbc54a516955c9f820",
+      "shared": "io.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/media.py": {
+      "upstream_sha256": null,
+      "sha256": "b901378380426817df69078f17e3ede11b3ddffbfd4870e9d6fafcf51802d131",
+      "shared": "media.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/omni_av.py": {
+      "upstream_sha256": null,
+      "sha256": "37940f891c5b41163aceeb3afc22775b4c662097252f136068cd534db28f2305",
+      "shared": "omni_av.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/omni_av_decode.py": {
+      "upstream_sha256": null,
+      "sha256": "d32789eed71db3eb2f31662a0b1c931a32f80afba186b668a97d18a6cf574604",
+      "shared": "omni_av_decode.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/omni_av_policy.py": {
+      "upstream_sha256": null,
+      "sha256": "6512fd2ba00b3f1ba69f3b1e5cd2f99831a8c51962f581b70a5a7bdc2c8e10a2",
+      "shared": "omni_av_policy.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/omni_av_resize.py": {
+      "upstream_sha256": null,
+      "sha256": "e4ab6f05a7c7441d5a847ffeed0e3f3e57fda5a598d35a611eee46baeba29445",
+      "shared": "omni_av_resize.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/preprocessing.py": {
+      "upstream_sha256": null,
+      "sha256": "1c3b1a971934e35d3c5d90531196a89676c27f5adb79ab0a060672bb5580a74e",
+      "shared": "preprocessing.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/processor.py": {
+      "upstream_sha256": null,
+      "sha256": "e6e6025ec82215b09d5fd7a3f6784ed59ec26b38875f4c83d6bc485b8bea14fc",
+      "shared": "processor.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/processor_core.py": {
+      "upstream_sha256": null,
+      "sha256": "e8b444b4e39943550eff4fdc9c9247809033bd7de2feeeb822ec351ede6f1fa6",
+      "shared": "processor_core.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/transport.py": {
+      "upstream_sha256": null,
+      "sha256": "b8a12d3728df0045198eedc005e5301afd42af2c6d38bad021006efe037adb79",
+      "shared": "transport.py"
+    },
+    "sglang/srt/multimodal/processors/wemm_embedding_native/video_frames.py": {
+      "upstream_sha256": null,
+      "sha256": "0a1398c647b8255bf96a4b0862e84592678548a19e0be44f0ca6b9286feafe39",
+      "shared": "video_frames.py"
+    },
+    "sglang/srt/multimodal/wemm_audio.py": {
+      "upstream_sha256": null,
+      "sha256": "a487fabe9f5bc29e59fd7fb398b75446448a018e6f390fa0dd1454165ba55320"
+    },
+    "sglang/srt/multimodal/wemm_video.py": {
+      "upstream_sha256": null,
+      "sha256": "8a53a4993604fdf46fcaa5b5b68105b0e2ab34cbef7e6d0c9f19aa52c62b185e"
+    },
+    "sglang/srt/utils/hf_transformers/processor.py": {
+      "upstream_sha256": "437b43fb8318efdfdc9b7aebd107381cda6faa5e1b7ce753130d26d1488ce4e4",
+      "sha256": "fe24e797c7b511a555aad8a8ef6e2de49a83f1b02d04525e57cd6d9527ab81e3",
+      "patch_sha256": "5f3c7c3f5ac366236314bac4d7dd64cc3e186ae42c1dfded18f928cae83aa12c"
+    }
+  }
+}

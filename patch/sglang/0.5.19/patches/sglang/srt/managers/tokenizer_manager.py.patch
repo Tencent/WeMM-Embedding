@@ -1,0 +1,50 @@
+--- a/sglang/srt/managers/tokenizer_manager.py
++++ b/sglang/srt/managers/tokenizer_manager.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # Copyright 2023-2024 SGLang Team
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -967,6 +968,10 @@
+         input_embeds = None
+         input_text = obj.text
+         token_type_ids = None
++        is_omni_embedding = any(name in (getattr(self.model_config.hf_config, "architectures", None) or [])
++                                for name in ("WeMMEmbeddingOmniModel", "WeMMOmniEmbedding", "WeMMEmbeddingOmniMoeModel"))
++        if getattr(obj, "conversation", None) is not None and not is_omni_embedding:
++            raise ValueError("Structured conversation embedding requires a WeMM embedding model")
+         is_cross_encoder_request = (
+             isinstance(obj, EmbeddingReqInput) and obj.is_cross_encoder_request
+         )
+@@ -981,6 +986,9 @@
+             input_ids = obj.input_ids
+         elif obj.input_ids is not None:
+             input_ids = obj.input_ids
++        elif is_omni_embedding and self.mm_processor is not None:
++            # Native processing renders all original turns and creates the IDs.
++            input_ids = []
+         else:
+             if self.tokenizer is None:
+                 raise ValueError(
+@@ -1007,10 +1015,10 @@
+             )
+         is_mossvl = (
+             "MossVLForConditionalGeneration"
+-            in self.model_config.hf_config.architectures
++            in (getattr(self.model_config.hf_config, "architectures", None) or [])
+         )
+         should_run_mm_processor = self.mm_processor is not None and (
+-            contains_mm_input or is_mossvl
++            contains_mm_input or is_mossvl or is_omni_embedding
+         )
+ 
+         if should_run_mm_processor:
+@@ -1020,7 +1028,7 @@
+                 obj.video_data = [obj.video_data]
+             if obj.audio_data is not None and not isinstance(obj.audio_data, list):
+                 obj.audio_data = [obj.audio_data]
+-            if contains_mm_input:
++            if contains_mm_input or is_omni_embedding:
+                 self._validate_mm_limits(obj)
+                 # mm_content_hashes is a GenerateReqInput field; EmbeddingReqInput
+                 # has no such attribute.

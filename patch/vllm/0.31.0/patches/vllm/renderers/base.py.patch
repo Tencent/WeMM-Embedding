@@ -1,0 +1,43 @@
+--- a/vllm/renderers/base.py
++++ b/vllm/renderers/base.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import asyncio
+@@ -883,10 +884,14 @@
+         prompt_token_ids = prompt["prompt_token_ids"]
+ 
+         engine_input: TokensInput | MultiModalInput
+-        if multi_modal_data := prompt.get("multi_modal_data"):
++        embedding_model = any(
++            name in (self.model_config.hf_config.architectures or [])
++            for name in ('WeMMEmbeddingOmniModel', 'WeMMOmniEmbedding', 'WeMMEmbeddingOmniMoeModel')
++        )
++        if (multi_modal_data := prompt.get("multi_modal_data")) or embedding_model:
+             engine_input = self._process_multimodal(
+-                prompt_token_ids,
+-                multi_modal_data,
++                prompt.get("prompt", prompt_token_ids) if embedding_model else prompt_token_ids,
++                multi_modal_data or {},
+                 mm_processor_kwargs=prompt.get("mm_processor_kwargs"),
+                 mm_uuids=prompt.get("multi_modal_uuids"),
+                 media_io_kwargs=prompt.get("media_io_kwargs"),
+@@ -946,10 +951,14 @@
+         prompt_token_ids = prompt["prompt_token_ids"]
+ 
+         engine_input: TokensInput | MultiModalInput
+-        if multi_modal_data := prompt.get("multi_modal_data"):
++        embedding_model = any(
++            name in (self.model_config.hf_config.architectures or [])
++            for name in ('WeMMEmbeddingOmniModel', 'WeMMOmniEmbedding', 'WeMMEmbeddingOmniMoeModel')
++        )
++        if (multi_modal_data := prompt.get("multi_modal_data")) or embedding_model:
+             engine_input = await self._process_multimodal_async(
+-                prompt_token_ids,
+-                multi_modal_data,
++                prompt.get("prompt", prompt_token_ids) if embedding_model else prompt_token_ids,
++                multi_modal_data or {},
+                 mm_processor_kwargs=prompt.get("mm_processor_kwargs"),
+                 mm_uuids=prompt.get("multi_modal_uuids"),
+                 media_io_kwargs=prompt.get("media_io_kwargs"),

@@ -11,7 +11,7 @@ from src.data.eval_dataset.base_eval_dataset import (
     add_metainfo_hook,
     RESOLUTION_MAPPING,
 )
-from src.model.processor import PHI3V, VLM_IMAGE_TOKENS
+from src.model.processor import PHI3V, VLM_IMAGE_TOKENS, WEMM_OMNI
 
 
 DATASET_PARSER_NAME = "complex_text_retrieve"
@@ -447,6 +447,8 @@ def load_complex_text_retrieve_dataset(model_args, data_args, *args, **kwargs):
 
     if not query_file or not os.path.exists(query_file):
         raise FileNotFoundError(f"Query file not found: {query_file}")
+    if model_args.model_backbone == WEMM_OMNI and kwargs.get("omni_qrels_file"):
+        qrels_file = os.path.join(os.path.dirname(query_file), kwargs["omni_qrels_file"])
     if not candidate_file or not os.path.exists(candidate_file):
         raise FileNotFoundError(f"Candidate file not found: {candidate_file}")
     if qrels_file and not os.path.exists(qrels_file):

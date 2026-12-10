@@ -1,0 +1,17 @@
+--- a/sglang/srt/configs/model_config.py
++++ b/sglang/srt/configs/model_config.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # Copyright 2023-2024 SGLang Team
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -1926,6 +1927,9 @@
+     "Qwen3VLForConditionalGeneration",
+     "Qwen3VLMoeForConditionalGeneration",
+     "Qwen3_5ForConditionalGeneration",
++    "WeMMEmbeddingOmniModel",
++    "WeMMOmniEmbedding",
++    "WeMMEmbeddingOmniMoeModel",
+     "Qwen3_5MoeForConditionalGeneration",
+     "InternS2PreviewForConditionalGeneration",
+     "InternS2MobiusForConditionalGeneration",

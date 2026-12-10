@@ -14,7 +14,7 @@ from src.data.eval_dataset.base_eval_dataset import (
 )
 
 
-def process_multi_images(image_basedir, image_paths) -> List[str | None]:
+def process_multi_images(image_basedir, image_paths, model_backbone=None) -> List[str | None]:
     if not image_paths:
         return [""]
 
@@ -60,8 +60,8 @@ def data_prepare(batch_dict, **kwargs):
         cand_texts.append([pos_text])
         # 20240227 defer image loading and transforming to data-loader to avoid
         # repeatedly Serialization/Deserialization of PIL Images
-        qry_img_paths = process_multi_images(image_root, qry_image_path)
-        pos_img_paths = process_multi_images(image_root, pos_image_path)
+        qry_img_paths = process_multi_images(image_root, qry_image_path, model_backbone)
+        pos_img_paths = process_multi_images(image_root, pos_image_path, model_backbone)
         query_images.append(
             [
                 ImageVideoInstance(
@@ -103,7 +103,7 @@ def corpus_prepare(batch_dict, **kwargs):
         if model_backbone != PHI3V:
             cand_text = cand_text.replace(VLM_IMAGE_TOKENS[PHI3V], VLM_IMAGE_TOKENS[model_backbone])
         cand_texts.append([cand_text])
-        cand_image_paths = process_multi_images(image_root, cand_image_path)
+        cand_image_paths = process_multi_images(image_root, cand_image_path, model_backbone)
         cand_images.append(
             [
                 ImageVideoInstance(

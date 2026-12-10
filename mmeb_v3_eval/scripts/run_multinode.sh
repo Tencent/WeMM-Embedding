@@ -28,9 +28,15 @@ DATA_BASEDIR="${DATA_BASEDIR:-data/MMEB-V3}"
 # env var; without it the lookups miss and every task falls back to downloading
 # from the Hub (and the gui tasks, which have no Hub fallback, fail outright).
 export MMEB_V3_DATA_DIR="${MMEB_V3_DATA_DIR:-$DATA_BASEDIR}"
+MODEL_BACKBONE="${MODEL_BACKBONE:-wemm_embedding}"
+OMNI_ARGS=()
+if [[ "$MODEL_BACKBONE" == wemm_omni ]]; then
+  OMNI_ARGS=(--video_max_frames 64 --audio_max_seconds 360)
+  MODALITIES="${MODALITIES:-image video visdoc text tool memory gui audio}"
+  OUTPUT_DIR="${OUTPUT_DIR:-exps/wemm_omni/$(basename "$MODEL_PATH")}"
+fi
 OUTPUT_DIR="${OUTPUT_DIR:-exps/wemm_embedding}"
 MODALITIES="${MODALITIES:-image video visdoc text tool memory gui}"
-BATCH_SIZE="${BATCH_SIZE:-8}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"
 
 NNODES="${NNODES:-2}"
@@ -50,25 +56,37 @@ for MODALITY in $MODALITIES; do
   # and GUI multi-screenshot trajectories (gui) need a long --max_len and a
   # small batch: large batches over 100k-token sequences can stall or OOM on
   # ~40GB GPUs. Override via BS_<MODALITY> / MAXLEN_<MODALITY> env vars.
+  config="experiments/public/eval/${MODALITY}.yaml"
+  if [[ "$MODEL_BACKBONE" == wemm_omni && "$MODALITY" == visdoc ]]; then
+    config="experiments/public/eval/visdoc_omni.yaml"
+  fi
   case "$MODALITY" in
     text)
       BS="${BS_TEXT:-1}"; MAXLEN_ARG="--max_len ${MAXLEN_TEXT:-262144}" ;;
+    audio)
+      BS="${BS_AUDIO:-${BATCH_SIZE:-2}}"; MAXLEN_ARG="" ;;
+    tool)
+      BS="${BS_TOOL:-${BATCH_SIZE:-8}}"; MAXLEN_ARG=""
+      if [[ "$MODEL_BACKBONE" == wemm_omni ]]; then
+        BS="${BS_TOOL:-1}"
+        MAXLEN_ARG="--max_len ${MAXLEN_TOOL:-262144}"
+      fi ;;
     gui)
       BS="${BS_GUI:-1}";  MAXLEN_ARG="--max_len ${MAXLEN_GUI:-262144}" ;;
     *)
       BS="${BATCH_SIZE:-8}"; MAXLEN_ARG="" ;;
   esac
   echo "==> Modality: $MODALITY (node $NODE_RANK/$NNODES, port $MODALITY_PORT, batch_size $BS $MAXLEN_ARG)"
-  torchrun --nnodes="$NNODES" --node_rank="$NODE_RANK" \
+  python -m torch.distributed.run --nnodes="$NNODES" --node_rank="$NODE_RANK" \
     --nproc_per_node="$NPROC_PER_NODE" \
     --master_addr="$MASTER_ADDR" --master_port="$MODALITY_PORT" \
     --max_restarts=0 eval.py \
     --pooling last \
     --normalize true \
-    --model_backbone wemm_embedding \
+    "${OMNI_ARGS[@]}" --model_backbone "$MODEL_BACKBONE" \
     --model_name "$MODEL_PATH" \
     --per_device_eval_batch_size "$BS" \
-    --dataset_config "experiments/public/eval/${MODALITY}.yaml" \
+    --dataset_config "$config" \
     --encode_output_path "$OUTPUT_DIR/$MODALITY" \
     --data_basedir "$DATA_BASEDIR" \
     $MAXLEN_ARG \

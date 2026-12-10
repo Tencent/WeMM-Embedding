@@ -1,0 +1,51 @@
+--- a/sglang/srt/managers/io_struct.py
++++ b/sglang/srt/managers/io_struct.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # Copyright 2023-2024 SGLang Team
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -1097,6 +1098,9 @@
+     rid: Optional[Union[str, List[str]]] = field(default=None, kw_only=True)
+     # The input prompt. It can be a single prompt or a batch of prompts.
+     text: Optional[Union[List[List[str]], List[str], str]] = None
++    # Original turns, rendered by the WeMM native processor inside the framework.
++    conversation: Optional[List[Dict[str, Any]]] = None
++    instruction: Optional[str] = None
+     # The token ids for text; one can either specify text or input_ids.
+     input_ids: Optional[Union[List[List[int]], List[int]]] = None
+     # Dummy input embeds for compatibility
+@@ -1181,6 +1185,17 @@
+             )
+ 
+     def normalize_batch_and_arguments(self):
++        if self.conversation is not None:
++            if not isinstance(self.conversation, list) or not self.conversation or not all(isinstance(turn, dict) for turn in self.conversation):
++                raise ValueError("conversation must be a nonempty list of original message dictionaries")
++            if self.text or self.input_ids is not None or self.input_embeds is not None:
++                raise ValueError("Supply conversation without text, input_ids or input_embeds")
++            self.text = ""
++        if self.instruction is not None:
++            if not isinstance(self.instruction, str):
++                raise ValueError("instruction must be text")
++            if self.conversation is not None:
++                raise ValueError("Supply instruction with text/media, or supply conversation")
+         # at least one of text, input_ids, or image should be provided
+         if self.text is None and self.input_ids is None and self.image_data is None:
+             raise ValueError(
+@@ -1274,6 +1289,7 @@
+         if self.is_cross_encoder_request:
+             sub = EmbeddingReqInput(
+                 rid=self.rid[i],
++                instruction=self.instruction,
+                 text=[self.text[i]] if self.text is not None else None,
+                 sampling_params=self.sampling_params[i],
+                 is_cross_encoder_request=True,
+@@ -1293,6 +1309,7 @@
+         else:
+             sub = EmbeddingReqInput(
+                 rid=self.rid[i],
++                instruction=self.instruction,
+                 text=self.text[i] if self.text is not None else None,
+                 input_ids=self.input_ids[i] if self.input_ids is not None else None,
+                 image_data=self.image_data[i] if self.image_data is not None else None,

@@ -1,0 +1,19 @@
+--- a/sglang/srt/utils/hf_transformers/processor.py
++++ b/sglang/srt/utils/hf_transformers/processor.py
+@@ -1,3 +1,4 @@
++# Modified by Tencent for WeMM-Embedding-Omni.
+ # Copyright 2023-2024 SGLang Team
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -276,7 +277,10 @@
+             kwargs["size"] = {"shortest_edge": 3136, "longest_edge": 1003520}
+ 
+     try:
+-        if "InternVL3_5" in tokenizer_name:
++        if set(getattr(config, 'architectures', []) or []) & {'WeMMOmniEmbedding', 'WeMMEmbeddingOmniModel', 'WeMMEmbeddingOmniMoeModel'}:
++            from transformers import Qwen3VLProcessor
++            processor = Qwen3VLProcessor.from_pretrained(tokenizer_name, *args, trust_remote_code=False, revision=revision, **kwargs)
++        elif "InternVL3_5" in tokenizer_name:
+             processor = AutoTokenizer.from_pretrained(
+                 tokenizer_name,
+                 *args,

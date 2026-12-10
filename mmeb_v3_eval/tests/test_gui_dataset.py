@@ -57,10 +57,14 @@ class ProcessMultiImagesTest(unittest.TestCase):
         # makes a trajectory reference the same screenshot twice. Both steps
         # still have their own placeholder, so both must keep an image.
         paths = ["t/step_0.png", "t/step_0.png", "t/step_2.png"]
-        self.assertEqual(
-            process_multi_images(ROOT, paths),
-            [os.path.join(ROOT, p) for p in paths],
-        )
+        from src.model.processor import WEMM_OMNI
+
+        for backbone in (None, gui_dataset.PHI3V, WEMM_OMNI):
+            with self.subTest(backbone=backbone):
+                self.assertEqual(
+                    process_multi_images(ROOT, paths, backbone),
+                    [os.path.join(ROOT, p) for p in paths],
+                )
 
     def test_one_image_per_image_placeholder(self):
         # The invariant the interleaved multi-image branch of the processor

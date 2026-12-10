@@ -114,7 +114,7 @@ def data_prepare(batch_dict, **kwargs):
         query_audio.append(audio_obj)
         q_path = audio_obj.get("path") or row_dict.get("path") or row_dict.get("audio_path") or row_dict.get("filename")
         query_audio_paths.append(q_path)
-        query_text = build_query_text(kwargs["dataset_name"])
+        query_text = build_query_text(kwargs["dataset_name"], model_backbone=kwargs.get("model_backbone"))
         assert isinstance(
             query_text,
             list) and len(query_text) == 1 and isinstance(
@@ -501,4 +501,5 @@ def load_audio_cls_dataset(model_args, data_args, **kwargs):
     else:
         path_info = EVAL_DATASET_HF_PATH[dataset_name]
 
+    kwargs["model_backbone"] = model_args.model_backbone
     return build_audio_cls_dataset(dataset_name, path_info, **kwargs)
