@@ -1,0 +1,38 @@
+x-runtime: &runtime
+  platform: linux/amd64
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+  shm_size: 8gb
+  ports:
+    - "127.0.0.1:8000:8000"
+  volumes:
+    - type: bind
+      source: ${MODEL:-./WeMM-Embedding-Omni-3B}
+      target: /model
+      read_only: true
+      bind:
+        create_host_path: false
+  environment:
+    MODEL_PATH: /model
+    HOST: 0.0.0.0
+    PORT: "8000"
+    TENSOR_PARALLEL_SIZE: ${TENSOR_PARALLEL_SIZE:-1}
+
+services:
+  vllm-031:
+    <<: *runtime
+    build:
+      context: .
+      args: {ENGINE: vllm, VERSION: "0.31.0"}
+    image: wemm-embedding-omni:vllm-0.31.0-cu129
+  sglang-0519:
+    <<: *runtime
+    build:
+      context: .
+      args: {ENGINE: sglang, VERSION: "0.5.19"}
+    image: wemm-embedding-omni:sglang-0.5.19-cu129

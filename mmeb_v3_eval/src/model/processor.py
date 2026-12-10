@@ -9,6 +9,8 @@ from collections import defaultdict
 import PIL
 from transformers.image_utils import ChannelDimension
 
+from src.model.wemm_omni import load_omni_processor, process_omni_input
+
 try:
     from src.model.baseline_backbone.colpali import ColPaliProcessor
     _COLPALI_IMPORT_ERROR = None
@@ -427,6 +429,7 @@ E5_V = 'e5_v'  # Llava_next
 E5_OMNI = 'e5_omni'  # Haon-Chen/e5-omni-7B (Qwen2.5-Omni-Thinker)
 JINA_OMNI = 'jina_omni'  # jinaai/jina-embeddings-v5-omni-small (Qwen3 custom)
 LCO_OMNI = 'lco_omni'  # LCO-Embedding/LCO-Embedding-Omni-7B (Qwen2.5-Omni-Thinker)
+WEMM_OMNI = "wemm_omni"
 WEMM_EMBEDDING = 'wemm_embedding'  # WeMM-Embedding (Qwen3.5-VL based, trust_remote_code)
 MODEL2BACKBONE = {  # keys are from hf_config.model_type or manually added if not provided
     'phi3_v': PHI3V,
@@ -451,6 +454,8 @@ MODEL2BACKBONE = {  # keys are from hf_config.model_type or manually added if no
     'jina_embeddings_v5_omni': JINA_OMNI,
     'lco_omni': LCO_OMNI,
     'wemm_embedding': WEMM_EMBEDDING,
+    'wemm_omni': WEMM_OMNI,
+    'wemm_omni_moe': WEMM_OMNI,
 }
 SUPPORTED_MODELS = set(MODEL2BACKBONE.keys())
 
@@ -475,6 +480,7 @@ VLM_IMAGE_TOKENS = {
     JINA_OMNI: "<|image_pad|>",
     LCO_OMNI: "<|image_pad|>",
     WEMM_EMBEDDING: "<|image_pad|>",
+    WEMM_OMNI: "<|image_pad|>",
 }
 
 VLM_VIDEO_TOKENS = {
@@ -497,6 +503,7 @@ VLM_VIDEO_TOKENS = {
     JINA_OMNI: "<|video_pad|>",
     LCO_OMNI: "<|video_pad|>",
     WEMM_EMBEDDING: "<|video_pad|>",
+    WEMM_OMNI: "<|video_pad|>",
 }
 
 backbone2model = {
@@ -676,6 +683,11 @@ def load_processor(model_args, data_args=None):
                 "install compatible dependencies to use COLPALI backbone."
             ) from _COLPALI_IMPORT_ERROR
         processor = ColPaliProcessor.from_pretrained(model_args.model_name)
+    elif model_args.model_backbone == WEMM_OMNI:
+        processor = load_omni_processor(
+            model_name_or_path, getattr(data_args, "max_len", None),
+            getattr(data_args, "video_max_frames", None),
+        )
     elif model_args.model_backbone == WEMM_EMBEDDING:
         from transformers import AutoProcessor
         processor = AutoProcessor.from_pretrained(model_name_or_path, trust_remote_code=True)
@@ -698,6 +710,10 @@ def load_processor(model_args, data_args=None):
 
 
 def get_backbone_name(hf_config, model_type=None):
+    architectures = getattr(hf_config, "architectures", None) or []
+    if model_type is None and any(name in {"WeMMEmbeddingOmniModel", "WeMMEmbeddingOmniMoeModel"}
+                                  for name in architectures):
+        return WEMM_OMNI
     if model_type is not None:
         setattr(hf_config, 'model_type', model_type)
     assert hf_config.model_type in SUPPORTED_MODELS, (
@@ -2417,6 +2433,7 @@ process_vlm_inputs_fns = {
     QWEN2_5_VL: Qwen2_VL_process_fn,
     QWEN3_VL: Qwen3_VL_Embedding_process_fn,
     WEMM_EMBEDDING: Wemm_Embedding_process_fn,
+    WEMM_OMNI: process_omni_input,
     QWEN2_VL_TOKENSELECTION: Qwen2_VL_TokenSelection_process_fn,
     QWEN2_5_VL_TOKENSELECTION: Qwen2_VL_TokenSelection_process_fn,
     # Keep qwen2_5_omni aligned with nemotron-style multimodal preprocessing.

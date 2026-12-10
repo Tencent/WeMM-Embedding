@@ -24,7 +24,7 @@ DATASET_INSTRUCTION = {
 }
 
 
-def build_query_text(dataset_name: str, raw_text: Optional[str] = None) -> List[str]:
+def build_query_text(dataset_name: str, raw_text: Optional[str] = None, model_backbone=None) -> List[str]:
     """
     Unified query text builder for audio datasets.
 
@@ -40,6 +40,8 @@ def build_query_text(dataset_name: str, raw_text: Optional[str] = None) -> List[
                        f" {list(DATASET_INSTRUCTION.keys())}")
 
     instr = DATASET_INSTRUCTION[dataset_name]
+    if dataset_name == "SpeechCommands" and model_backbone == "wemm_omni":
+        instr = "Given an audio clip, identify the spoken command.\n<audio>"
 
     if raw_text is None or raw_text.strip() == "":
         return [instr]

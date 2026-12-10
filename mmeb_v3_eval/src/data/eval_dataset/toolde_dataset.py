@@ -30,7 +30,7 @@ from src.data.eval_dataset.base_eval_dataset import (  # noqa: E402
     add_metainfo_hook,
     RESOLUTION_MAPPING,
 )
-from src.model.processor import PHI3V, VLM_IMAGE_TOKENS  # noqa: E402
+from src.model.processor import PHI3V, VLM_IMAGE_TOKENS, WEMM_OMNI  # noqa: E402
 
 
 def create_empty_image_dict(image_resolution):
@@ -130,7 +130,7 @@ def data_prepare_candidate(batch_dict, *args, **kwargs):
     }
 
 
-def load_query_data(query_file_path):
+def load_query_data(query_file_path, model_backbone=None):
     """
     Load the query file.
     Supports Parquet, JSONL, and JSON formats.
@@ -145,13 +145,13 @@ def load_query_data(query_file_path):
         for row in df.to_dict(orient="records"):
             if "subtask" not in row:
                 row["subtask"] = row.get("category", None)
-            queries.append(_parse_query_data(row))
+            queries.append(_parse_query_data(row, model_backbone))
     elif query_file_path.endswith('.json') and not query_file_path.endswith('.jsonl'):
         with open(query_file_path, 'r', encoding='utf-8') as f:
             data_list = json.load(f)
             if isinstance(data_list, list):
                 for data in data_list:
-                    queries.append(_parse_query_data(data))
+                    queries.append(_parse_query_data(data, model_backbone))
     else:
         with open(query_file_path, 'r', encoding='utf-8') as f:
             for line in f:
@@ -159,17 +159,12 @@ def load_query_data(query_file_path):
                 if not line:
                     continue
                 data = json.loads(line)
-                queries.append(_parse_query_data(data))
+                queries.append(_parse_query_data(data, model_backbone))
 
     return queries
 
 
-def format_tool_candidate(documentation):
-    """Render a tool documentation entry as structured plain text.
-
-    The raw ``documentation`` field is a JSON blob; dumping it verbatim hurts
-    retrieval quality, so render the meaningful fields line by line.
-    """
+def format_tool_candidate(documentation, model_backbone=None):
     value = documentation
     if isinstance(value, str):
         try:
@@ -178,6 +173,8 @@ def format_tool_candidate(documentation):
             return value
     if not isinstance(value, dict):
         return str(value)
+    if model_backbone == WEMM_OMNI:
+        return json.dumps(value, ensure_ascii=True)
     lines = []
     if value.get("name"):
         lines.append(f"Tool: {value['name']}")
@@ -197,7 +194,7 @@ def format_tool_candidate(documentation):
     return "\n".join(lines)
 
 
-def _parse_query_data(data):
+def _parse_query_data(data, model_backbone=None):
     """
     Parse a single query item.
     Fields: id, query, label (or labels), subtask
@@ -205,7 +202,8 @@ def _parse_query_data(data):
     instruction = data.get("instruction", "")
     query_text = data.get("query", "")
     if instruction:
-        query_text = f"{instruction}\n{query_text}".strip()
+        separator = " " if model_backbone == WEMM_OMNI else "\n"
+        query_text = f"{instruction}{separator}{query_text}".strip()
 
     label_data = data.get('label', None)
     if label_data is None:
@@ -244,7 +242,7 @@ def _parse_query_data(data):
     }
 
 
-def load_candidate_data(candidate_file_path):
+def load_candidate_data(candidate_file_path, model_backbone=None):
     """
     Load the candidate file.
     Supports Parquet and JSONL formats.
@@ -259,7 +257,7 @@ def load_candidate_data(candidate_file_path):
         for _, row in df.iterrows():
             candidates.append({
                 'cand_id': row.get('id', ''),
-                'cand_text': format_tool_candidate(row.get('documentation', '')),
+                'cand_text': format_tool_candidate(row.get('documentation', ''), model_backbone),
             })
     else:
         with open(candidate_file_path, 'r', encoding='utf-8') as f:
@@ -270,7 +268,7 @@ def load_candidate_data(candidate_file_path):
                 data = json.loads(line)
                 candidates.append({
                     'cand_id': data.get('id', ''),
-                    'cand_text': format_tool_candidate(data.get('documentation', '')),
+                    'cand_text': format_tool_candidate(data.get('documentation', ''), model_backbone),
                 })
     return candidates
 
@@ -408,8 +406,8 @@ def load_toolde_dataset(model_args, data_args, *args, **kwargs):
     print(f"Loading candidates from: {candidate_file}")
     print(f"Category: {category}, Subset: {subset_name}")
 
-    query_data = load_query_data(query_file)
-    candidate_data = load_candidate_data(candidate_file)
+    query_data = load_query_data(query_file, model_args.model_backbone)
+    candidate_data = load_candidate_data(candidate_file, model_args.model_backbone)
 
     print(f"Loaded {len(query_data)} queries and {len(candidate_data)} candidates for category '{category}'")
 

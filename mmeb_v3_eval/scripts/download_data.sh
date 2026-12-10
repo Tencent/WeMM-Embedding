@@ -8,9 +8,10 @@
 # Usage:
 #   DATA_ROOT=/path/to/MMEB-V3 bash scripts/download_data.sh
 #
+# Disk space: allow about 295 GiB for the pinned Omni downloads, including
+# 108 GiB of audio archives. Extraction and evaluation outputs need additional space.
+#
 # Notes:
-#   - Audio tasks are excluded (WeMM-Embedding has no audio tower), as are
-#     omniset.tar.gz and mscoco_omni (not used by the MMEB-V3 eval configs).
 #   - video_mret frames come from TIGER-Lab/MMEB-V2's single archive
 #     (video-tasks/frames/video_mret.tar.gz), matching the official VLM2Vec
 #     MMEB-v2 layout; the MMEB-V3 split parts (video_mret.tar.gz-*) are
@@ -23,8 +24,6 @@
 #     is picked up via MMEB_V3_DATA_DIR, which the run scripts set from
 #     DATA_BASEDIR. Anything not staged locally falls back to the Hugging Face
 #     Hub at runtime (set HTTPS_PROXY if your cluster needs one).
-#   - Requires the `hf` CLI (pip install "huggingface_hub[cli]") and ~150GB
-#     of free disk for the full download plus extraction.
 set -euo pipefail
 
 V3_REPO="VLM2Vec/MMEB-V3"
@@ -35,20 +34,26 @@ V2_IMAGE_FILE="image-tasks/mmeb_v1.tar.gz"
 V2_VIDEO_MRET_FILE="video-tasks/frames/video_mret.tar.gz"
 
 DATA_ROOT="${DATA_ROOT:-data/MMEB-V3}"
+mkdir -p "$DATA_ROOT"
+DATA_ROOT="$(cd "$DATA_ROOT" && pwd)"
 MAX_WORKERS="${HF_MAX_WORKERS:-8}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 V2_SOURCE_ROOT="$DATA_ROOT/.sources/MMEB-V2-$V2_REVISION"
 
-mkdir -p "$DATA_ROOT" "$V2_SOURCE_ROOT"
+mkdir -p "$V2_SOURCE_ROOT"
 
-echo "==> [1/3] Downloading $V3_REPO @ $V3_REVISION (excluding audio/omniset/mret-parts)"
+audio_args=(--exclude 'audio_tasks/**')
+if [[ "${MODEL_BACKBONE:-wemm_embedding}" == wemm_omni ]]; then
+    audio_args=()
+fi
+echo "==> [1/3] Downloading $V3_REPO @ $V3_REVISION"
 hf download "$V3_REPO" \
     --repo-type dataset \
     --revision "$V3_REVISION" \
     --local-dir "$DATA_ROOT" \
-    --exclude 'audio_tasks/**' \
+    "${audio_args[@]}" \
     --exclude 'omniset.tar.gz' \
     --exclude 'mscoco_omni/**' \
     --exclude 'video_tasks/frames/video_mret.tar.gz-*' \
@@ -88,10 +93,12 @@ python3 "$REPO_ROOT/experiments/public/data/dataset_setup_v3.py" \
 # the fixed corpus/queries/qrels.
 echo "==> [fix] Overlaying VLM2Vec/ViDoSeek-page-fixed and VLM2Vec/MMLongBench-page-fixed"
 hf download "VLM2Vec/ViDoSeek-page-fixed" \
+    --revision 5f41233e82158a01504473d12894e7b6af2743d6 \
     --repo-type dataset \
     --local-dir "$DATA_ROOT/visdoc-tasks/data/ViDoSeek-page" \
     --max-workers "$MAX_WORKERS"
 hf download "VLM2Vec/MMLongBench-page-fixed" \
+    --revision cd9ed724ff36f61ed699fb5bbbc0986573ffac0d \
     --repo-type dataset \
     --local-dir "$DATA_ROOT/visdoc-tasks/data/MMLongBench" \
     --max-workers "$MAX_WORKERS"
@@ -99,5 +106,6 @@ hf download "VLM2Vec/MMLongBench-page-fixed" \
 echo "==> Data preparation finished. Sanity check:"
 python3 "$REPO_ROOT/experiments/public/data/dataset_setup_v3.py" \
     --root "$DATA_ROOT" --check-only || true
-echo "    (audio-tasks / omniset entries reported as missing are expected:"
-echo "     audio is not supported and omniset is not part of the eval configs)"
+if [[ "${MODEL_BACKBONE:-wemm_embedding}" == wemm_omni ]]; then
+    test -d "$DATA_ROOT/audio-tasks/tutsound"
+fi
