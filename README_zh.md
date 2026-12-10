@@ -35,8 +35,6 @@
   <img src="assets/omni-performance.png" width="100%" alt="WeMM-Embedding-Omni 技术报告图 1：不同激活参数量的 MMEB-v3 成绩与跨基准性能对比">
 </p>
 
-图中 “In-House” 指作者内部的视觉语言和音频评测集。
-
 ## 模型库
 
 五款模型均支持 Matryoshka 向量维度截断。35B-A3B 采用混合专家架构，每个 token 约激活 3B 参数。
