@@ -2,7 +2,7 @@ import ast
 import os
 from typing import List
 from src.utils.basic_utils import print_master
-from src.model.processor import PHI3V, VLM_IMAGE_TOKENS, WEMM_OMNI
+from src.model.processor import PHI3V, VLM_IMAGE_TOKENS
 from src.constant.dataset_hf_path import EVAL_DATASET_HF_PATH
 from src.constant.dataset_hflocal_path import EVAL_DATASET_HF_PATH as EVAL_DATASET_LOCAL_PATH
 from src.utils.dataset_utils import load_hf_dataset, sample_dataset
@@ -24,18 +24,17 @@ def process_multi_images(image_basedir, image_paths, model_backbone=None) -> Lis
         except (ValueError, SyntaxError):
             image_paths = [image_paths]
 
+    # GUI trajectory prompts carry exactly one image placeholder per entry of
+    # image_paths, and repeated screenshots are meaningful (an action such as
+    # typing into a field leaves the observation unchanged). Every entry must
+    # therefore be kept: dropping repeats shifts the surviving screenshots onto
+    # the wrong "Observation N" step and leaves the trailing steps with no
+    # screenshot at all.
     img_path_list = []
-    seen = set()
     for image_path in image_paths:
         if not image_path:
             img_path_list.append("")
-        elif model_backbone != WEMM_OMNI and image_path in seen:
-            # Some GUI trajectory samples reference the same screenshot several
-            # times; keep only the first occurrence so repeated references do
-            # not shift the image-to-placeholder alignment.
-            continue
         else:
-            seen.add(image_path)
             img_path_list.append(os.path.join(image_basedir, image_path))
 
     if len(img_path_list) == 0:
