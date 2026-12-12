@@ -5,14 +5,16 @@
 </p>
 
 <p align="center">
-  <a href="https://tencent.github.io/WeMM-Embedding/">
-    <img src="https://img.shields.io/badge/🌐-Project%20Page-07C160" alt="Project Page">
-  </a>
   <a href="https://huggingface.co/collections/tencent/wemm-embedding">
     <img src="https://img.shields.io/badge/🤗-Hugging%20Face-yellow" alt="Hugging Face">
+    <a href="https://www.modelscope.cn/collections/WeChat-Vision/WeMM-Embedding">
+    <img src="https://img.shields.io/badge/🤖-ModelScope-624AFF" alt="ModelScope">
   </a>
   <a href="https://arxiv.org/abs/2612.15097">
     <img src="https://img.shields.io/badge/📄-Technical%20Report-red" alt="Technical Report">
+  </a>
+  <a href="https://tencent.github.io/WeMM-Embedding/">
+    <img src="https://img.shields.io/badge/🌐-Project%20Page-07C160" alt="Project Page">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
