@@ -19,24 +19,16 @@
     },
     "vllm/model_executor/models/wemm_embedding.py": {
       "upstream_sha256": null,
-      "sha256": "08243ce70d72f7f9509526e06c05ffa2b27327c3d62fa7168e42f0ed479ca22c"
+      "sha256": "0c0541a95a2cd212164a7b6e832503185d79b9f1e3ff91a4e25e246935f069bc"
     },
     "vllm/model_executor/models/wemm_embedding_base.py": {
       "upstream_sha256": null,
       "sha256": "1dc5c4606b64e9df9753c206bc832c0d5e9ed46df503606da81e754368756bb5"
     },
-    "vllm/model_executor/models/wemm_embedding_moe_numerics.py": {
+    "vllm/model_executor/models/wemm_embedding_moe_vision.py": {
       "upstream_sha256": null,
-      "sha256": "3b05735c0ab2103cc1e6d80f574ad1e97d18dce99b4ac55ec482e9285e2cb495",
-      "shared": "wemm_embedding_moe_numerics.py"
-    },
-    "vllm/model_executor/models/wemm_embedding_moe_reference.py": {
-      "upstream_sha256": null,
-      "sha256": "ff5d64d0d7cb06c08686ae74e6b79c4b3eeef018ac58fcdbdff6cde3cc77079b"
-    },
-    "vllm/model_executor/models/wemm_embedding_moe_views.py": {
-      "upstream_sha256": null,
-      "sha256": "8ec655b0858f939f4892540264739ab9405af8e5609aa194ad4bffdf1dbe762f"
+      "sha256": "d7d2c96763e8721f785d3b270b1df014407183f898d4bb0bd65a98c29749d69f",
+      "shared": "wemm_embedding_moe_vision.py"
     },
     "vllm/model_executor/models/wemm_embedding_pooling.py": {
       "upstream_sha256": null,
@@ -85,12 +77,12 @@
     },
     "vllm/multimodal/processing/wemm_embedding/codec.py": {
       "upstream_sha256": null,
-      "sha256": "9d6d43c7b306ff17aecaeb2dfc21d5fc29df07e97631149b836bbee0be5681ca",
+      "sha256": "4bbc470b6e66185e8c1de556652d09e1a4dffe7600d15527b66e688704d8c542",
       "shared": "codec.py"
     },
     "vllm/multimodal/processing/wemm_embedding/decoder_fallback.py": {
       "upstream_sha256": null,
-      "sha256": "eb8e7483a1eb0564f9cefca4dbcdb6faf34439c5ebb44e99609861704f9291f1",
+      "sha256": "f7649c8e0f1c926de43b93615e87ca78811362249857829b5ba816cf995cd6db",
       "shared": "decoder_fallback.py"
     },
     "vllm/multimodal/processing/wemm_embedding/embedding_profile.py": {

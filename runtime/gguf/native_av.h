@@ -16,6 +16,7 @@ struct av_window {
     double audio_start;
     double audio_end;
     bool muxed;
+    json video_stream;
 };
 
 inline std::optional<double> seconds(const json & row, const char * key) {
@@ -28,21 +29,25 @@ inline std::optional<double> seconds(const json & row, const char * key) {
     return value;
 }
 
-inline std::pair<double, double> track_bounds(const std::string & path, const std::string & selector,
+inline const json & single_track(const json & info, const std::string & type) {
+    const json * match = nullptr;
+    for (const auto & stream : info.at("streams")) {
+        if (stream.value("codec_type", "") != type) continue;
+        wemm_audio::need(!match, "expected one " + type + " track for joint AV");
+        match = &stream;
+    }
+    wemm_audio::need(match != nullptr, "expected one " + type + " track for joint AV");
+    return *match;
+}
+
+inline std::pair<double, double> track_bounds(const json & stream, const std::string & format,
+                                              const std::string & path, const std::string & selector,
                                               const std::string & log) {
-    wemm_video::pipe_process probe({"ffprobe", "-v", "error", "-select_streams", selector,
-        "-show_entries", "stream=start_time,duration:stream_tags=DURATION:format=format_name",
-        "-of", "json", path}, log);
-    const auto info = json::parse(probe.capture());
-    const auto & streams = info.at("streams");
-    wemm_audio::need(streams.size() == 1, "expected one " + selector + " track for joint AV");
-    const auto & stream = streams.front();
     const auto start = seconds(stream, "start_time");
     const auto duration = seconds(stream, "duration");
     if (start && duration && *duration > 0) return {*start, *start + *duration};
     // Match the HF fallback order. Matroska's DURATION tag is a track end
     // timestamp, while the stream duration above is a length.
-    const auto format = info.value("format", json::object()).value("format_name", "");
     if (start && format.find("matroska") != std::string::npos) {
         const auto tag = stream.value("tags", json::object()).value("DURATION", "");
         static const std::regex pattern(R"((\d+):([0-5]\d):([0-5]\d(?:\.\d+)?))");
@@ -71,17 +76,25 @@ inline std::pair<double, double> track_bounds(const std::string & path, const st
     return {start.value_or(*first), *last_end};
 }
 
-inline av_window probe_av(const std::string & video, const std::string & audio, bool muxed,
-                          const std::string & trace) {
-    const auto [start, end] = track_bounds(video, "v", trace + "/video_track.log");
+inline av_window probe_av(const std::string & video, bool muxed, const std::string & trace) {
+    // Read the container once per request. Keep the PTS scan separate so it
+    // can stop at the actual audio window, including for an external track.
+    wemm_video::pipe_process probe({"ffprobe", "-v", "error", "-show_entries",
+        "stream=codec_type,start_time,duration,width,height,avg_frame_rate,nb_frames:"
+        "stream_tags=DURATION:format=format_name", "-of", "json", video}, trace + "/av_probe.log");
+    const auto info = json::parse(probe.capture());
+    const auto format = info.value("format", json::object()).value("format_name", "");
+    const auto & visual = single_track(info, "video");
+    const auto [start, end] = track_bounds(visual, format, video, "v", trace + "/video_track.log");
     if (!muxed) {
-        return {start, end, 0, 360, false};
+        return {start, end, 0, 360, false, visual};
     }
-    const auto [audio_origin, audio_limit] = track_bounds(audio, "a", trace + "/audio_track.log");
+    const auto [audio_origin, audio_limit] = track_bounds(
+        single_track(info, "audio"), format, video, "a", trace + "/audio_track.log");
     const double audio_start = std::max(start, audio_origin);
     const double audio_end = std::min(audio_limit, audio_start + 360);
     wemm_audio::need(std::min(end, audio_end) > audio_start, "no common AV window");
-    return {start, end, audio_start, audio_end, true};
+    return {start, end, audio_start, audio_end, true, visual};
 }
 
 inline void prepare_av_frames(json & request, const av_window & window, size_t samples,
