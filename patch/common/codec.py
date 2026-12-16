@@ -5,7 +5,6 @@ import sys
 import warnings
 from functools import partial
 import numpy as np
-import torch
 from PIL import Image
 
 
@@ -43,6 +42,7 @@ def resample_audio(waveform, source_rate, target_rate):
     if source_rate <= 0 or target_rate <= 0:
         raise ValueError('Audio sample rates must be positive')
     if source_rate != target_rate:
+        import torch
         from torchaudio.functional import resample
         waveform = resample(torch.from_numpy(waveform).unsqueeze(0),
                             int(source_rate), int(target_rate)).squeeze(0).numpy()

@@ -64,8 +64,19 @@ class WeMMEmbeddingOmniMoeModel(_EmbeddingMixin, WeMMVideoMoeForConditionalGener
             raise ValueError("Use the released BF16 checkpoint")
         super().__init__(config, quant_config, prefix)
         if getattr(config, "wemm_sealed_moe", False):
-            from .wemm_embedding_moe_reference import install
-            install(self, config)
+            from sglang.srt.distributed.parallel_state import get_tp_group
+            from sglang.srt.runtime_context import get_parallel
+            from sglang.srt.server_args import get_global_server_args
+            from .wemm_embedding_moe_vision import install_vision
+
+            cfg = get_global_server_args()
+            parallel = get_parallel()
+            if (parallel.attn_tp_size != parallel.tp_size or cfg.pp_size != 1 or cfg.ep_size != 1
+                    or cfg.dtype != "bfloat16" or self.visual.use_data_parallel):
+                raise ValueError("Omni MoE requires BF16, ordinary tensor parallelism and sharded vision")
+            if cfg.chunked_prefill_size > 0 or not cfg.disable_radix_cache or not cfg.disable_cuda_graph:
+                raise ValueError("Omni MoE requires full prefill, no radix cache and eager execution")
+            install_vision(self.visual, config.vision_config, parallel.tp_size, get_tp_group().all_gather)
 
 
 EntryClass = [WeMMEmbeddingOmniModel, WeMMEmbeddingOmniMoeModel, WeMMOmniEmbedding]

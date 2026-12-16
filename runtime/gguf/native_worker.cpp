@@ -312,7 +312,7 @@ int main(int argc, char ** argv) {
                 require(std::filesystem::create_directory(evidence), "choose a fresh audio evidence directory");
                 const std::string source = item.at(muxed ? "video" : "audio");
                 if (joint) {
-                    window = wemm_embedding::probe_av(item.at("video"), source, muxed, evidence.string());
+                    window = wemm_embedding::probe_av(item.at("video"), muxed, evidence.string());
                 }
                 const auto sound = wemm_audio::preprocess(source, evidence.string(), false,
                     audio_protocol.windows, audio_protocol.mel_bins, !joint,
@@ -383,7 +383,7 @@ int main(int argc, char ** argv) {
                     wemm_embedding::prepare_av_frames(video_request, window, samples, encoded_audio.size() / hidden,
                         audio_protocol.seconds_per_token, evidence.string());
                 }
-                wemm_video::prepare(video_request, evidence.string());
+                wemm_video::prepare(video_request, evidence.string(), joint ? &window.video_stream : nullptr);
                 prompt = video_request.at("prompt");
                 for (const auto & frame : video_request.at("native_prepared_media")) {
                     const std::string frame_path = frame.at("path");

@@ -106,15 +106,19 @@ inline clip_image_size target_size(int width, int height, int maximum, int minim
     return {w,h};
 }
 
-inline void prepare(json & request, const std::string & directory) {
+inline json probe_video(const std::string & video, const std::string & directory) {
+    pipe_process probe({"ffprobe","-v","error","-select_streams","v:0","-show_entries",
+                        "stream=width,height,avg_frame_rate,nb_frames","-of","json",video},directory+"/ffprobe.log");
+    const auto streams=json::parse(probe.capture()).at("streams");
+    if (streams.empty()) throw std::runtime_error("Video has no visual stream");
+    return streams.front();
+}
+
+inline void prepare(json & request, const std::string & directory, const json * video_stream=nullptr) {
     if (!request.contains("raw_video")) return;
     namespace fs = std::filesystem;
     const std::string video=fs::canonical(request.at("raw_video").get<std::string>()).string();
-    pipe_process probe({"ffprobe","-v","error","-select_streams","v:0","-show_entries",
-                        "stream=width,height,avg_frame_rate,nb_frames","-of","json",video},directory+"/ffprobe.log");
-    auto streams=json::parse(probe.capture()).at("streams");
-    if (streams.empty()) throw std::runtime_error("Video has no visual stream");
-    const auto & info=streams.at(0);
+    const auto info=video_stream ? *video_stream : probe_video(video,directory);
     const auto frame_count=[](const json & row, const char * key) -> int64_t {
         const auto value=row.value(key, std::string());
         return value.empty() || value=="N/A" ? 0 : std::stoll(value);
@@ -176,15 +180,19 @@ inline void prepare(json & request, const std::string & directory) {
                                                : decoded_size;
     const auto size=target_size(initial_size.width,initial_size.height,maximum);
     std::string selection="select=";
+    int unique_frames=0;
     for (size_t i=0;i<indices.size();++i) {
         if (i && indices[i] == indices[i-1]) continue;
+        ++unique_frames;
         if(i) selection+='+';
         selection+="eq(n\\,"+std::to_string(indices[i])+")";
     }
     if (resize_during_decode)
         selection+=",scale="+std::to_string(decoded_size.width)+":"+std::to_string(decoded_size.height)+":flags=bicubic";
+    // Repeated indices (including odd-frame padding) reuse the previous RGB.
+    // Asking for another frame would make FFmpeg scan the rest of the file.
     pipe_process decode({"ffmpeg","-nostdin","-v","error","-threads","1","-i",video,"-an",
-                         "-vf",selection,"-vsync","0","-frames:v",std::to_string(count),"-threads","1",
+                         "-vf",selection,"-vsync","0","-frames:v",std::to_string(unique_frames),"-threads","1",
                          "-f","rawvideo","-pix_fmt","rgb24","pipe:1"},directory+"/decode.log");
     json prepared=json::array();
     auto media=request.at("media");

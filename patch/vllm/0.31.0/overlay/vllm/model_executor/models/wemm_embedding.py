@@ -271,5 +271,15 @@ class WeMMEmbeddingOmniMoeModel(_EmbeddingMixin, as_embedding_model(WeMMVideoMoe
             raise ValueError("Use the released BF16 checkpoint")
         super().__init__(vllm_config=vllm_config, prefix=prefix)
         if getattr(vllm_config.model_config.hf_config, "wemm_sealed_moe", False):
-            from .wemm_embedding_moe_reference import install
-            install(self, vllm_config)
+            from vllm.distributed import get_tensor_model_parallel_world_size, get_tp_group
+            from .wemm_embedding_moe_vision import install_vision
+
+            tp = get_tensor_model_parallel_world_size()
+            cfg = vllm_config
+            if (cfg.model_config.dtype != torch.bfloat16 or cfg.parallel_config.enable_expert_parallel
+                    or cfg.parallel_config.pipeline_parallel_size != 1 or self.visual.tp_size != tp):
+                raise ValueError("Omni MoE requires BF16, ordinary tensor parallelism and sharded vision")
+            if (cfg.scheduler_config.enable_chunked_prefill or cfg.cache_config.enable_prefix_caching
+                    or not cfg.model_config.enforce_eager):
+                raise ValueError("Omni MoE requires full prefill, no prefix cache and eager execution")
+            install_vision(self.visual, self.config.vision_config, tp, get_tp_group().all_gather)

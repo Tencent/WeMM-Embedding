@@ -49,24 +49,16 @@
     },
     "sglang/srt/models/wemm_embedding.py": {
       "upstream_sha256": null,
-      "sha256": "10106e77cd2161c363515137b99b9cab9e6ab4e8d1cf325d53990806fb6fba33"
+      "sha256": "0cdc3e4e41a845205ed549f893b01c277accb5dbe2b3524c5b53b1bcd93187b7"
     },
     "sglang/srt/models/wemm_embedding_base.py": {
       "upstream_sha256": null,
       "sha256": "1510c82c6533b046af9f0d87a4c8a7ab7367041d614ad5774752f59addae23a8"
     },
-    "sglang/srt/models/wemm_embedding_moe_numerics.py": {
+    "sglang/srt/models/wemm_embedding_moe_vision.py": {
       "upstream_sha256": null,
-      "sha256": "3b05735c0ab2103cc1e6d80f574ad1e97d18dce99b4ac55ec482e9285e2cb495",
-      "shared": "wemm_embedding_moe_numerics.py"
-    },
-    "sglang/srt/models/wemm_embedding_moe_reference.py": {
-      "upstream_sha256": null,
-      "sha256": "e0b0a7100f196b2cfae375bdafe3926ea64e6abb575b90a918f0967395e63b38"
-    },
-    "sglang/srt/models/wemm_embedding_moe_views.py": {
-      "upstream_sha256": null,
-      "sha256": "12f562697d7fc2eae0cede33f240ef2f2767508954d5cab87a761aeb8617458a"
+      "sha256": "d7d2c96763e8721f785d3b270b1df014407183f898d4bb0bd65a98c29749d69f",
+      "shared": "wemm_embedding_moe_vision.py"
     },
     "sglang/srt/models/wemm_embedding_pooling.py": {
       "upstream_sha256": null,
@@ -111,12 +103,12 @@
     },
     "sglang/srt/multimodal/processors/wemm_embedding_native/codec.py": {
       "upstream_sha256": null,
-      "sha256": "9d6d43c7b306ff17aecaeb2dfc21d5fc29df07e97631149b836bbee0be5681ca",
+      "sha256": "4bbc470b6e66185e8c1de556652d09e1a4dffe7600d15527b66e688704d8c542",
       "shared": "codec.py"
     },
     "sglang/srt/multimodal/processors/wemm_embedding_native/decoder_fallback.py": {
       "upstream_sha256": null,
-      "sha256": "eb8e7483a1eb0564f9cefca4dbcdb6faf34439c5ebb44e99609861704f9291f1",
+      "sha256": "f7649c8e0f1c926de43b93615e87ca78811362249857829b5ba816cf995cd6db",
       "shared": "decoder_fallback.py"
     },
     "sglang/srt/multimodal/processors/wemm_embedding_native/embedding_profile.py": {

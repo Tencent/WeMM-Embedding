@@ -4,7 +4,7 @@
   Upstream source notices are retained. See the [vLLM license](licenses/vllm.txt).
 - The SGLang overlays modify or extend SGLang under the Apache License 2.0.
   Upstream source notices are retained. See the [SGLang license](licenses/sglang.txt).
-- The Qwen3.5 MoE numerical reference operators and Qwen3-VL preprocessing
+- The Qwen3.5 MoE vision operators and Qwen3-VL preprocessing
   helpers are adapted from Hugging Face Transformers, Qwen, and `qwen-vl-utils`
   under the Apache License 2.0. Upstream copyright notices are retained in the
   corresponding source files.
