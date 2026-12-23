@@ -90,13 +90,13 @@ class RankingMetrics:
 
         predicted_k = prediction[:k]
         score = 0.0
-        num_hits = 0
+        hits = set()
         for i, p in enumerate(predicted_k):
-            if p in true_labels:
-                num_hits += 1
-                score += num_hits / (i + 1.0)  # Precision at this new hit
+            if p in true_labels and p not in hits:
+                hits.add(p)
+                score += len(hits) / (i + 1.0)  # Precision at this new hit
 
-        if not num_hits:  # No hits among top k
+        if not hits:  # No hits among top k
             return 0.0
 
         return score / min(len(true_labels), k)  # Normalize by min of total relevant or K for AP@K
@@ -152,20 +152,18 @@ class RankingMetrics:
 
         if rel_scores is None:
             # Binary relevance
-            if isinstance(true_labels, list):
-                label_set = set(true_labels)
-            else:
-                label_set = {true_labels}
-            relevance = [1 if item in label_set else 0 for item in prediction[:k]]
-            ideal_relevance = [1] * min(len(label_set), k)
+            labels = true_labels if isinstance(true_labels, list) else [true_labels]
+            label_rels = dict.fromkeys(labels, 1)
+            ideal_relevance = [1] * min(len(label_rels), k)
         else:
             # Graded relevance
             if not isinstance(true_labels, list) or not isinstance(
                     rel_scores, list) or len(true_labels) != len(rel_scores):
                 raise ValueError("If rels is provided, label must be a list of the same length.")
             label_rels = dict(zip(true_labels, rel_scores))
-            relevance = [label_rels.get(item, 0) for item in prediction[:k]]
             ideal_relevance = sorted(label_rels.values(), reverse=True)[:k]
+        # A repeated document occupies its rank but earns no additional gain.
+        relevance = [label_rels.pop(item, 0) for item in prediction[:k]]
         dcg_score = dcg(relevance, form)
         idcg_score = dcg(ideal_relevance, form) if ideal_relevance else 1  # Avoid division by zero
 
