@@ -179,6 +179,7 @@ class RankingMetrics:
         Args:
             test_cases (list of dict): Each dict should have "prediction" (list)
                                        and "label" (list of true positive labels).
+                                       Omit "rel_scores" or pass None for binary NDCG.
         """
         metric_results_accumulators = {
             (f"ndcg_{v}" if metric == "ndcg" else metric): {k: [] for k in self.k_list}
@@ -215,7 +216,7 @@ class RankingMetrics:
                 if "f1" in self.metric_list:
                     metric_results_accumulators["f1"][k].append(self.f1_at_k(prediction, true_labels, k))
                 if "ndcg" in self.metric_list:
-                    rel_scores = case["rel_scores"]
+                    rel_scores = case.get("rel_scores")
                     metric_results_accumulators["ndcg_linear"][k].append(
                         self.ndcg_at_k(prediction, true_labels, k, rel_scores, form="linear"))
                     metric_results_accumulators["ndcg_exponential"][k].append(
