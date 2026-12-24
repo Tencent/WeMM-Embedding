@@ -191,9 +191,8 @@ class RankingMetrics:
             true_labels = case["label"]
             if not isinstance(true_labels, (list, set)):  # Allow set for true_labels
                 true_labels = [true_labels]
-            # Ensure unique true labels while preserving order: rel_scores (if any)
-            # is zipped positionally with the original label order, and set()
-            # would scramble that alignment for graded relevance.
+            # NDCG pairs each label with its grade before deduplicating IDs.
+            labels_for_ndcg = list(true_labels) if isinstance(true_labels, set) else true_labels
             true_labels = list(dict.fromkeys(true_labels))
 
             # For MAP and MRR, we often want the original list of true_labels,
@@ -215,9 +214,9 @@ class RankingMetrics:
                 if "ndcg" in self.metric_list:
                     rel_scores = case["rel_scores"]
                     metric_results_accumulators["ndcg_linear"][k].append(
-                        self.ndcg_at_k(prediction, true_labels, k, rel_scores, form="linear"))
+                        self.ndcg_at_k(prediction, labels_for_ndcg, k, rel_scores, form="linear"))
                     metric_results_accumulators["ndcg_exponential"][k].append(
-                        self.ndcg_at_k(prediction, true_labels, k, rel_scores, form="exponential"))
+                        self.ndcg_at_k(prediction, labels_for_ndcg, k, rel_scores, form="exponential"))
 
         # Calculate final mean for most metrics
         score_dict = {}

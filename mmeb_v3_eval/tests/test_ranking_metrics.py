@@ -15,6 +15,17 @@ class RepeatedPredictionTest(unittest.TestCase):
         self.assertEqual(scores["precision@2"], 0.5)
         self.assertEqual(scores["recall@2"], 1.0)
 
+    def test_repeated_labels_keep_their_relevance_scores(self):
+        metrics = RankingMetrics(["ndcg", "recall"], k_list=[1, 2])
+        case = {"prediction": ["b", "a"], "label": ["a", "a", "b"], "rel_scores": [1, 1, 2]}
+        scores = metrics.evaluate([case])
+        self.assertEqual(scores["recall@1"], 0.5)
+        self.assertEqual(scores["ndcg_linear@2"], 1.0)
+        self.assertEqual(scores["ndcg_exponential@2"], 1.0)
+
+        with self.assertRaises(ValueError):
+            metrics.evaluate([{**case, "rel_scores": [1, 2]}])
+
     def test_repeats_keep_their_rank_without_earning_gain(self):
         metrics = RankingMetrics(["map", "ndcg"], k_list=[2, 3])
         case = {"prediction": ["a", "a", "b"], "label": ["a", "b"], "rel_scores": [2, 1]}
