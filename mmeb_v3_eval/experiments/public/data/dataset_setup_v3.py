@@ -4,7 +4,7 @@ import os
 import shutil
 import tarfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 RAW_LAYOUT = {
@@ -20,24 +20,45 @@ RAW_LAYOUT = {
 }
 
 
-def safe_extract_tar(archive_path: Path, dest_dir: Path) -> None:
+def _check_archive_path(root: Path, name: str) -> None:
+    path = PureWindowsPath(name)
+    if path.anchor or ".." in path.parts or not (root / name).resolve().is_relative_to(root):
+        raise RuntimeError(f"Unsafe archive path: {name!r}")
+
+
+def _check_tar_member(root: Path, member: tarfile.TarInfo) -> None:
+    if not (member.isfile() or member.isdir()):
+        raise RuntimeError(f"Unsupported tar entry: {member.name!r}")
+    _check_archive_path(root, member.name)
+
+
+def _extract_tar(tar: tarfile.TarFile, dest_dir: Path, *, streaming: bool = False) -> None:
     dest_dir.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive_path, mode="r:*") as tar:
+    root = dest_dir.resolve()
+
+    options = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+    if streaming:
+        for member in tar:
+            _check_tar_member(root, member)
+            tar.extract(member, root, **options)
+    else:
         for member in tar.getmembers():
-            member_path = dest_dir / member.name
-            if not str(member_path.resolve()).startswith(str(dest_dir.resolve())):
-                raise RuntimeError(f"Unsafe path in tar archive: {member.name}")
-        tar.extractall(dest_dir)
+            _check_tar_member(root, member)
+        tar.extractall(root, **options)
+
+
+def safe_extract_tar(archive_path: Path, dest_dir: Path) -> None:
+    with tarfile.open(archive_path, mode="r:*") as tar:
+        _extract_tar(tar, dest_dir)
 
 
 def safe_extract_zip(archive_path: Path, dest_dir: Path) -> None:
     dest_dir.mkdir(parents=True, exist_ok=True)
+    root = dest_dir.resolve()
     with zipfile.ZipFile(archive_path) as zf:
         for member in zf.infolist():
-            member_path = dest_dir / member.filename
-            if not str(member_path.resolve()).startswith(str(dest_dir.resolve())):
-                raise RuntimeError(f"Unsafe path in zip archive: {member.filename}")
-        zf.extractall(dest_dir)
+            _check_archive_path(root, member.filename)
+        zf.extractall(root)
 
 
 def copytree_if_missing(src: Path, dst: Path) -> None:
@@ -150,8 +171,14 @@ def prepare_audio_tasks(root: Path) -> None:
     archives = sorted(raw_root.glob("*.tar"))
     for archive_path in archives:
         with tarfile.open(archive_path, mode="r:*") as tar:
-            top_level = tar.getmembers()[0].name.split("/")[0]
-        extract_if_missing(archive_path, out_root / top_level, out_root)
+            first = tar.next()
+            if first is None:
+                raise RuntimeError(f"Empty audio archive: {archive_path}")
+            _check_tar_member(out_root.resolve(), first)
+            parts = Path(first.name).parts
+            if not parts or (len(parts) == 1 and not first.isdir()):
+                raise RuntimeError(f"Expected an audio dataset directory in {archive_path}")
+        extract_if_missing(archive_path, out_root / parts[0], out_root)
 
 
 def prepare_gui_tasks(root: Path) -> None:
@@ -227,19 +254,7 @@ def prepare_visdoc_tasks(root: Path) -> None:
     extract_if_missing(data_archive, out_root / "data", out_root)
 
 
-def _extract_video_tar(archive_path: Path, dest_dir: Path) -> None:
-    ensure_dir(dest_dir)
-    with tarfile.open(archive_path, mode="r:*") as tar:
-        for member in tar.getmembers():
-            member_path = dest_dir / member.name
-            if not str(member_path.resolve()).startswith(str(dest_dir.resolve())):
-                raise RuntimeError(f"Unsafe path in tar archive: {member.name}")
-        tar.extractall(dest_dir)
-
-
 def _extract_video_parts(parts: list[Path], dest_dir: Path) -> None:
-    ensure_dir(dest_dir)
-
     class _ConcatReader:
         def __init__(self, file_paths: list[Path]):
             self._paths = file_paths
@@ -276,11 +291,7 @@ def _extract_video_parts(parts: list[Path], dest_dir: Path) -> None:
     reader = _ConcatReader(parts)
     try:
         with tarfile.open(fileobj=reader, mode="r|gz") as tar:
-            for member in tar:
-                member_path = dest_dir / member.name
-                if not str(member_path.resolve()).startswith(str(dest_dir.resolve())):
-                    raise RuntimeError(f"Unsafe path in tar archive: {member.name}")
-                tar.extract(member, dest_dir)
+            _extract_tar(tar, dest_dir, streaming=True)
     finally:
         reader.close()
 
@@ -329,7 +340,7 @@ def prepare_video_tasks(root: Path) -> None:
             print(f"[clean partial] {dest_dir}")
             _remove_path(dest_dir)
         print(f"[extract] {archive_path} -> {dest_dir}")
-        _extract_video_tar(archive_path, dest_dir)
+        safe_extract_tar(archive_path, dest_dir)
         _mark_done(dest_dir)
 
     split_archives = {
