@@ -64,10 +64,12 @@ def materialize_gae_scoring_view(qry_embeds, gt_infos, cand_embed_dict, dataset_
     that is also a corpus candidate, and exclude those shared IDs from the
     candidate pool so a query can never match itself.
     """
-    qry_ids = [
-        str(info.get("qry_id") or f"{dataset_name}_qry_{index}")
-        for index, info in enumerate(gt_infos)
-    ]
+    qry_ids = []
+    for index, info in enumerate(gt_infos):
+        qry_id = info.get("qry_id")
+        if qry_id is None or qry_id == "":
+            qry_id = f"{dataset_name}_qry_{index}"
+        qry_ids.append(str(qry_id))
     first_row, last_info, ordered_ids = {}, {}, []
     for index, (qry_id, info) in enumerate(zip(qry_ids, gt_infos)):
         if qry_id not in first_row:
