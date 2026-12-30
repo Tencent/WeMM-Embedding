@@ -82,7 +82,7 @@ def data_prepare(batch_dict, **kwargs):
             ]
         )
         dataset_infos.append({
-            "qry_id": str(qry_id) if qry_id else "",
+            "qry_id": str(qry_id) if qry_id is not None else "",
             "cand_names": [pos_id],
             "label_name": [pos_id],
             "retrieval_type": retrieval_type,
