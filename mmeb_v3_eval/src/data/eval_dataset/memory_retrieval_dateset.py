@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -71,9 +72,9 @@ def _read_qrels_tsv(path: str) -> Dict[str, Dict[str, float]]:
             try:
                 score = float(score_raw)
             except (TypeError, ValueError):
-                score = 1.0
+                continue
 
-            if score <= 0:
+            if not math.isfinite(score) or score <= 0:
                 continue
 
             qid = str(qid)
@@ -105,10 +106,10 @@ def _parse_qrels_rows(rows: List[dict]) -> Dict[str, Dict[str, float]]:
         score = row.get("label", row.get("score", 1))
         try:
             score = float(score)
-        except (TypeError, ValueError):
-            score = 1.0
+        except (TypeError, ValueError, OverflowError):
+            continue
 
-        if score <= 0:
+        if not math.isfinite(score) or score <= 0:
             continue
 
         qid = str(qid)
